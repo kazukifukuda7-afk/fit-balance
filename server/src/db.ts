@@ -109,3 +109,10 @@ db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS exercises_name
   ON exercises (COALESCE(user_id, 0), name) WHERE archived = 0
 `)
+
+// 人物と日付で探すのを速くする
+db.exec(`
+  CREATE INDEX IF NOT EXISTS workouts_by_day ON workouts (user_id, performed_on);
+  CREATE INDEX IF NOT EXISTS activities_by_day ON activities (user_id, performed_on);
+  CREATE INDEX IF NOT EXISTS meals_by_day ON meals (user_id, eaten_on);
+`)

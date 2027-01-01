@@ -65,6 +65,16 @@ function Settings({ userId }: Props) {
       restSeconds: Number(restSeconds),
     })
 
+  const reset = async () => {
+    if (!window.confirm('20人全員の記録を、最初の状態に戻しますか？')) return
+    const res = await fetch('/api/reset', { method: 'POST' }).catch(() => null)
+    if (res?.ok) {
+      window.location.reload()
+    } else {
+      window.alert('戻せませんでした。もう一度試してください。')
+    }
+  }
+
   const goalFields = [
     { label: '目標カロリーの増減（kcal）', value: kcalAdjust, set: setKcalAdjust },
     { label: 'たんぱく質（体重1kgあたりg）', value: proteinPerKg, set: setProteinPerKg },
@@ -142,6 +152,16 @@ function Settings({ userId }: Props) {
 
       {body && <BodyInfo userId={userId} body={body} />}
       <MyExercises userId={userId} />
+
+      <section className="card">
+        <h2>サンプルのデータ</h2>
+        <p className="note">
+          20人全員の記録を、最初の30日分に戻します。自分で入れた記録は消えます。
+        </p>
+        <button className="primary" onClick={reset}>
+          最初の状態に戻す
+        </button>
+      </section>
     </main>
   )
 }

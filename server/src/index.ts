@@ -23,6 +23,7 @@ import { exerciseRoutes } from './routes/exercises.ts'
 import { mealRoutes } from './routes/meals.ts'
 import { profileRoutes } from './routes/profile.ts'
 import { workoutRoutes } from './routes/workouts.ts'
+import { resetSample } from './sample.ts'
 
 type UserRow = {
   id: number
@@ -45,6 +46,12 @@ app.use('/api', profileRoutes)
 
 app.get('/api/health', (req, res) => {
   res.json({ message: 'サーバーとつながりました' })
+})
+
+// 全員の記録を、最初の状態に戻す
+app.post('/api/reset', (req, res) => {
+  resetSample()
+  res.json({ message: '最初の状態に戻しました' })
 })
 
 app.get('/api/users', (req, res) => {

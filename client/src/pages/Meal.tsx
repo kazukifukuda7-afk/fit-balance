@@ -76,6 +76,7 @@ function Meal({ userId, date, onDone, record }: Props) {
             onChange={(e) => setName(e.target.value)}
           />
         </label>
+        <p className="note">個人情報は入力しないでください。</p>
         <label className="field">
           カロリー（kcal）
           <input
