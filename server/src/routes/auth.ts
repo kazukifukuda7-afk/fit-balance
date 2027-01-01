@@ -1,14 +1,17 @@
-import { Router, type Request, type RequestHandler } from 'express'
+import { Router, type Request, type RequestHandler, type Response } from 'express'
 import { z } from 'zod'
+import { createLimiter } from '../domain/limiter.ts'
 import { hashPassword, verifyPassword } from '../domain/password.ts'
 import {
   SESSION_DAYS,
+  addAccount,
   addSession,
   deleteSession,
   findAccount,
   findSessionUser,
 } from '../repositories/accounts.ts'
 import { SAMPLE_PASSWORD, people } from '../sampleData.ts'
+import { bodyInput } from './profile.ts'
 
 const COOKIE = 'session'
 const cookieOptions = {
@@ -22,28 +25,17 @@ const loginInput = z.object({
   password: z.string().min(1).max(200),
 })
 
+const signupInput = bodyInput.extend({
+  loginId: z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{3,20}$/),
+  password: z.string().min(8).max(200),
+  name: z.string().trim().min(1).max(20),
+  weightKg: z.number().min(20).max(300),
+})
+
 // 総当たりを防ぐ。同じ接続元は、15分に10回まちがえたら待ってもらう
-const MAX_FAILURES = 10
-const WAIT_MS = 15 * 60 * 1000
-const failures = new Map<string, { count: number; until: number }>()
-
-function countFailure(ip: string) {
-  const now = Date.now()
-  for (const [key, value] of failures) {
-    if (value.until <= now) failures.delete(key)
-  }
-  const current = failures.get(ip) ?? { count: 0, until: now + WAIT_MS }
-  failures.set(ip, { ...current, count: current.count + 1 })
-}
-
-function isBlocked(ip: string) {
-  const current = failures.get(ip)
-  return (
-    current !== undefined &&
-    current.until > Date.now() &&
-    current.count >= MAX_FAILURES
-  )
-}
+const loginFailures = createLimiter(10, 15 * 60 * 1000)
+// 大量の登録を防ぐ。同じ接続元からは、1時間に20回まで
+const signups = createLimiter(20, 60 * 60 * 1000)
 
 function getToken(req: Request): string | undefined {
   return req.headers.cookie
@@ -70,6 +62,23 @@ export const requireOwner: RequestHandler<{ userId: string }> = (req, res, next)
   }
 }
 
+function startSession(res: Response, userId: number) {
+  res.cookie(COOKIE, addSession(userId), {
+    ...cookieOptions,
+    maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
+  })
+  res.json({ userId })
+}
+
+const signupMessages: Record<string, string> = {
+  loginId: 'ログインIDは、英小文字、数字、-、_で3〜20文字にしてください',
+  password: 'パスワードは8文字以上にしてください',
+  name: 'ニックネームは1〜20文字にしてください',
+  birthDate: '生年月日は、18歳以上になる日付にしてください',
+  heightCm: '身長は100〜250cmで入力してください',
+  weightKg: '体重は20〜300kgで入力してください',
+}
+
 // IDがないときも同じ時間がかかるようにして、IDの有無を知られないようにする
 const dummyHash = hashPassword('dummy')
 
@@ -77,7 +86,7 @@ export const authRoutes = Router()
 
 authRoutes.post('/login', async (req, res) => {
   const ip = req.ip ?? ''
-  if (isBlocked(ip)) {
+  if (loginFailures.isBlocked(ip)) {
     res.status(429).json({ message: '15分ほど待ってから、もう一度試してください' })
     return
   }
@@ -89,7 +98,7 @@ authRoutes.post('/login', async (req, res) => {
   }
 
   // 同時にたくさん送られても数えられるよう、先に1回分を足しておく
-  countFailure(ip)
+  loginFailures.add(ip)
   const account = findAccount(input.data.loginId)
   const matched = await verifyPassword(
     input.data.password,
@@ -100,12 +109,42 @@ authRoutes.post('/login', async (req, res) => {
     return
   }
 
-  failures.delete(ip)
-  res.cookie(COOKIE, addSession(account.userId), {
-    ...cookieOptions,
-    maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
-  })
-  res.json({ userId: account.userId })
+  loginFailures.clear(ip)
+  startSession(res, account.userId)
+})
+
+authRoutes.post('/signup', async (req, res) => {
+  const ip = req.ip ?? ''
+  if (signups.isBlocked(ip)) {
+    res.status(429).json({ message: '登録が多すぎます。1時間ほど待ってください' })
+    return
+  }
+
+  const input = signupInput.safeParse(req.body)
+  if (!input.success) {
+    const field = input.error.issues[0]?.path[0]
+    res.status(400).json({ message: signupMessages[String(field)] ?? '入力した値を確認してください' })
+    return
+  }
+
+  signups.add(ip)
+  const { password, ...body } = input.data
+  if (password === SAMPLE_PASSWORD || password.toLowerCase() === body.loginId) {
+    res.status(400).json({ message: 'ほかの人に当てられやすいパスワードです。変えてください' })
+    return
+  }
+
+  // サンプルのIDは、まだ使われていなくても登録できない
+  const reserved = people.some((p) => p.loginId === body.loginId)
+  const userId = reserved
+    ? null
+    : addAccount({ ...body, passwordHash: await hashPassword(password) })
+  if (userId === null) {
+    res.status(409).json({ message: 'このログインIDは使われています' })
+    return
+  }
+
+  startSession(res.status(201), userId)
 })
 
 authRoutes.post('/logout', (req, res) => {

@@ -129,3 +129,15 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS activities_by_day ON activities (user_id, performed_on);
   CREATE INDEX IF NOT EXISTS meals_by_day ON meals (user_id, eaten_on);
 `)
+
+// 途中で失敗したら、全部なかったことにする
+export function transaction(work: () => void) {
+  db.exec('BEGIN')
+  try {
+    work()
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}

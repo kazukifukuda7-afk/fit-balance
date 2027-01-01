@@ -1,4 +1,4 @@
-import { db } from './db.ts'
+import { db, transaction } from './db.ts'
 import { ageOn, bmr } from './domain/calc.ts'
 import { hashPassword } from './domain/password.ts'
 import './exercises.ts'
@@ -8,18 +8,29 @@ import { daysAgo, today } from './today.ts'
 
 const DAYS = 30
 
-// 全員を消して、20人のアカウントと30日分の記録を入れ直す
+// 架空の20人と30日分の記録を入れ直す。自分で登録した人は消さない
 export async function resetSample() {
   const passwordHash = await hashPassword(SAMPLE_PASSWORD)
   transaction(() => {
-    db.exec('DELETE FROM users') // その人の記録も一緒に消える
+    // その人の記録も一緒に消える
+    db.prepare(
+      `DELETE FROM users WHERE id NOT IN (
+         SELECT user_id FROM accounts
+         WHERE login_id NOT IN (SELECT value FROM json_each(?)))`,
+    ).run(JSON.stringify(people.map((p) => p.loginId)))
     people.forEach((_, index) => addPerson(index, passwordHash))
   })
 }
 
+// 架空の20人の何番目か。自分で登録した人なら-1
+export function findSample(userId: number): number {
+  const loginId = getLoginId(userId)
+  return people.findIndex((p) => p.loginId === loginId)
+}
+
 // 1人だけを最初の状態に戻す。ログインしたままにするため、番号は変えない
 export function resetPerson(userId: number): boolean {
-  const index = people.findIndex((p) => p.loginId === getLoginId(userId))
+  const index = findSample(userId)
   if (index === -1) return false
 
   const person = people[index]
@@ -34,18 +45,6 @@ export function resetPerson(userId: number): boolean {
     addRecords(userId, index)
   })
   return true
-}
-
-// 途中で失敗したら、全部なかったことにする
-function transaction(work: () => void) {
-  db.exec('BEGIN')
-  try {
-    work()
-    db.exec('COMMIT')
-  } catch (error) {
-    db.exec('ROLLBACK')
-    throw error
-  }
 }
 
 function addPerson(index: number, passwordHash: string) {

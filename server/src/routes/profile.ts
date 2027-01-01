@@ -11,6 +11,7 @@ import {
   saveBodyLog,
   saveSettings,
 } from '../repositories/profile.ts'
+import { findSample } from '../sample.ts'
 import { recordDate, today } from '../today.ts'
 
 const settingsInput = z.object({
@@ -21,7 +22,7 @@ const settingsInput = z.object({
 })
 
 // 計算式が大人向けなので、18歳以上だけにする
-const bodyInput = z.object({
+export const bodyInput = z.object({
   sex: z.enum(['male', 'female']),
   birthDate: z.iso
     .date()
@@ -46,6 +47,7 @@ profileRoutes.param('userId', (req, res, next, userId) => {
 profileRoutes.get('/users/:userId/profile', (req, res) => {
   const userId = Number(req.params.userId)
   res.json({
+    isSample: findSample(userId) !== -1,
     body: getBody(userId),
     settings: getSettings(userId),
     bodyLogs: listBodyLogs(userId),
