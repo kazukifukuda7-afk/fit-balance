@@ -1,33 +1,15 @@
-import { useEffect, useState } from 'react'
-
-type User = {
-  id: number
-  name: string
-  height_cm: number
-  weight_kg: number
-}
+import { useState } from 'react'
+import Home from './pages/Home.tsx'
+import People from './pages/People.tsx'
 
 function App() {
-  const [users, setUsers] = useState<User[]>([])
+  const [userId, setUserId] = useState<number | null>(null)
 
-  useEffect(() => {
-    fetch('/api/users')
-      .then((res) => res.json())
-      .then((data) => setUsers(data))
-  }, [])
+  if (userId === null) {
+    return <People onSelect={setUserId} />
+  }
 
-  return (
-    <main>
-      <h1>fit-balance</h1>
-      <ul>
-        {users.map((user) => (
-          <li key={user.id}>
-            {user.name}：{user.height_cm}cm / {user.weight_kg}kg
-          </li>
-        ))}
-      </ul>
-    </main>
-  )
+  return <Home userId={userId} onBack={() => setUserId(null)} />
 }
 
 export default App
