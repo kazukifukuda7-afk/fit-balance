@@ -29,11 +29,11 @@ test('年齢：2月29日生まれ', () => {
 })
 
 test('ベンチプレス3セットの消費カロリー', () => {
-  expect(exerciseKcal(3.5, 70, workoutHours(3, 120))).toBeCloseTo(24.5)
+  expect(exerciseKcal(3.5, 70, workoutHours([10, 10, 10], 120))).toBeCloseTo(24.5)
 })
 
 test('スクワット3セットの消費カロリー', () => {
-  expect(exerciseKcal(5.0, 70, workoutHours(3, 120))).toBeCloseTo(39.2)
+  expect(exerciseKcal(5.0, 70, workoutHours([10, 10, 10], 120))).toBeCloseTo(39.2)
 })
 
 test('30分歩いたときの消費カロリー', () => {
@@ -76,4 +76,12 @@ test('目標カロリーとPFC', () => {
 test('目標：炭水化物は0より小さくしない', () => {
   const result = targets(1000, 150, { ...goal, kcalAdjust: 0 })
   expect(result.carbs).toBe(0)
+})
+
+
+test('回数を増やすと消費カロリーも増える', () => {
+  const ten = exerciseKcal(3.5, 70, workoutHours([10, 10, 10], 120))
+  const fifteen = exerciseKcal(3.5, 70, workoutHours([15, 15, 15], 120))
+  expect(ten).toBeCloseTo(24.5)
+  expect(fifteen).toBeCloseTo(27.5625)
 })

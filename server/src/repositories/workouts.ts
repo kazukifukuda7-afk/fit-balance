@@ -1,0 +1,66 @@
+import { db } from '../db.ts'
+
+export type WorkoutSet = { weightKg: number; reps: number }
+export type Exercise = { id: number; name: string; bodyPart: string; mets: number }
+export type Workout = {
+  id: number
+  name: string
+  mets: number
+  restSeconds: number
+  sets: WorkoutSet[]
+}
+
+export function listExercises() {
+  return db
+    .prepare('SELECT id, name, body_part AS bodyPart, mets FROM exercises ORDER BY id')
+    .all() as Exercise[]
+}
+
+export function listWorkouts(userId: number, date: string): Workout[] {
+  const rows = db
+    .prepare(
+      `SELECT w.id, e.name, w.mets, w.rest_seconds AS restSeconds
+       FROM workouts w JOIN exercises e ON e.id = w.exercise_id
+       WHERE w.user_id = ? AND w.performed_on = ? ORDER BY w.id`,
+    )
+    .all(userId, date) as Omit<Workout, 'sets'>[]
+  const sets = db.prepare(
+    `SELECT weight_kg AS weightKg, reps FROM workout_sets
+     WHERE workout_id = ? ORDER BY set_no`,
+  )
+  return rows.map((row) => ({ ...row, sets: sets.all(row.id) as WorkoutSet[] }))
+}
+
+export function addWorkout(
+  userId: number,
+  date: string,
+  exercise: Exercise,
+  restSeconds: number,
+  sets: WorkoutSet[],
+) {
+  // 途中で失敗したら、全部なかったことにする
+  db.exec('BEGIN')
+  try {
+    const { lastInsertRowid } = db
+      .prepare(
+        `INSERT INTO workouts (user_id, exercise_id, performed_on, mets, rest_seconds)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(userId, exercise.id, date, exercise.mets, restSeconds)
+    const insertSet = db.prepare(
+      'INSERT INTO workout_sets (workout_id, set_no, weight_kg, reps) VALUES (?, ?, ?, ?)',
+    )
+    sets.forEach((set, i) => insertSet.run(lastInsertRowid, i + 1, set.weightKg, set.reps))
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
+export function deleteWorkout(userId: number, id: number): boolean {
+  const result = db
+    .prepare('DELETE FROM workouts WHERE id = ? AND user_id = ?')
+    .run(id, userId)
+  return result.changes > 0
+}

@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react'
+import { today } from '../today.ts'
+
+type Exercise = { id: number; name: string; bodyPart: string }
+type WorkoutSet = { weightKg: number; reps: number }
+
+type Props = {
+  userId: number
+  onDone: () => void
+}
+
+const bodyParts = ['胸', '背中', '脚', '肩', '腕', '腹']
+
+function Workout({ userId, onDone }: Props) {
+  const [exercises, setExercises] = useState<Exercise[]>([])
+  const [bodyPart, setBodyPart] = useState('胸')
+  const [exerciseId, setExerciseId] = useState<number | null>(null)
+  const [sets, setSets] = useState<WorkoutSet[]>([{ weightKg: 20, reps: 10 }])
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    fetch('/api/exercises')
+      .then((res) => res.json())
+      .then((data) => setExercises(data))
+  }, [])
+
+  const changeSet = (index: number, change: Partial<WorkoutSet>) => {
+    setSets(sets.map((set, i) => (i === index ? { ...set, ...change } : set)))
+  }
+
+  const save = async () => {
+    setSaving(true)
+    setError('')
+    const res = await fetch(`/api/users/${userId}/workouts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ exerciseId, date: today(), sets }),
+    }).catch(() => null)
+    setSaving(false)
+
+    if (res?.ok) {
+      onDone()
+    } else {
+      setError('保存できませんでした。重量と回数を確認してください。')
+    }
+  }
+
+  return (
+    <main className="page">
+      <button className="back" onClick={onDone}>
+        ← 戻る
+      </button>
+      <h1>筋トレを記録</h1>
+
+      <section className="card">
+        <h2>1. 種目を選ぶ</h2>
+        <div className="chips">
+          {bodyParts.map((part) => (
+            <button
+              key={part}
+              className={part === bodyPart ? 'chip on' : 'chip'}
+              onClick={() => setBodyPart(part)}
+            >
+              {part}
+            </button>
+          ))}
+        </div>
+        <div className="chips">
+          {exercises
+            .filter((exercise) => exercise.bodyPart === bodyPart)
+            .map((exercise) => (
+              <button
+                key={exercise.id}
+                className={exercise.id === exerciseId ? 'chip on' : 'chip'}
+                onClick={() => setExerciseId(exercise.id)}
+              >
+                {exercise.name}
+              </button>
+            ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>2. 重量と回数（{sets.length}セット）</h2>
+        {sets.map((set, i) => (
+          <div key={i} className="set">
+            <span>{i + 1}</span>
+            <label>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max="500"
+                step="0.5"
+                value={set.weightKg}
+                onChange={(e) => changeSet(i, { weightKg: e.target.valueAsNumber })}
+              />
+              kg
+            </label>
+            <label>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="999"
+                value={set.reps}
+                onChange={(e) => changeSet(i, { reps: e.target.valueAsNumber })}
+              />
+              回
+            </label>
+          </div>
+        ))}
+        <div className="chips">
+          <button
+            className="chip"
+            disabled={sets.length >= 50}
+            onClick={() => setSets([...sets, sets[sets.length - 1]])}
+          >
+            ＋ セットを追加
+          </button>
+          <button
+            className="chip"
+            disabled={sets.length === 1}
+            onClick={() => setSets(sets.slice(0, -1))}
+          >
+            − 最後のセットを消す
+          </button>
+        </div>
+      </section>
+
+      {error && <p role="alert">{error}</p>}
+      <button className="primary" disabled={!exerciseId || saving} onClick={save}>
+        {saving ? '保存中…' : '保存する'}
+      </button>
+    </main>
+  )
+}
+
+export default Workout
