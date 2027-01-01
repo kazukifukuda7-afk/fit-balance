@@ -15,6 +15,7 @@ function App() {
   const [page, setPage] = useState<'home' | 'calendar' | 'settings'>('home')
   const [date, setDate] = useState(today())
   const [form, setForm] = useState<Form | null>(null)
+  const [settingsKey, setSettingsKey] = useState(0)
 
   // 開いたときに、ログインしたままかをサーバーに聞く
   const checkLogin = useCallback(() => {
@@ -28,6 +29,13 @@ function App() {
   }, [])
 
   useEffect(checkLogin, [checkLogin])
+
+  const movePage = (next: 'home' | 'calendar' | 'settings') => {
+    setPage(next)
+    // 設定を開いている間にもう一度押したら、項目の一覧に戻す
+    setSettingsKey((key) => key + 1)
+    window.scrollTo(0, 0)
+  }
 
   const logout = async () => {
     const res = await fetch('/api/logout', { method: 'POST' }).catch(() => null)
@@ -74,7 +82,13 @@ function App() {
   return (
     <>
       {page === 'home' && (
-        <Home userId={userId} onLogout={logout} onOpen={setForm} />
+        <Home
+          userId={userId}
+          onRecord={() => {
+            setDate(today())
+            movePage('calendar')
+          }}
+        />
       )}
       {page === 'calendar' && (
         <Calendar
@@ -84,23 +98,28 @@ function App() {
           onOpen={setForm}
         />
       )}
-      {page === 'settings' && <Settings userId={userId} />}
+      {page === 'settings' && (
+        <Settings key={settingsKey} userId={userId} onLogout={logout} />
+      )}
       <nav className="nav">
         <button
           className={page === 'home' ? 'tab on' : 'tab'}
-          onClick={() => setPage('home')}
+          aria-current={page === 'home' ? 'page' : undefined}
+          onClick={() => movePage('home')}
         >
           ホーム
         </button>
         <button
           className={page === 'calendar' ? 'tab on' : 'tab'}
-          onClick={() => setPage('calendar')}
+          aria-current={page === 'calendar' ? 'page' : undefined}
+          onClick={() => movePage('calendar')}
         >
           カレンダー
         </button>
         <button
           className={page === 'settings' ? 'tab on' : 'tab'}
-          onClick={() => setPage('settings')}
+          aria-current={page === 'settings' ? 'page' : undefined}
+          onClick={() => movePage('settings')}
         >
           設定
         </button>

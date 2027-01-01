@@ -1,4 +1,4 @@
-import { api } from '../api.ts'
+import { remove } from '../api.ts'
 
 export type MealRecord = {
   id: number
@@ -19,10 +19,9 @@ type Props = {
 const gram = (value: number | null) => (value === null ? '未入力' : `${value}g`)
 
 function MealList({ userId, meals, onChange, onEdit }: Props) {
-  const remove = async (meal: MealRecord) => {
+  const removeRecord = async (meal: MealRecord) => {
     if (!window.confirm(`${meal.name}の記録を消しますか？`)) return
-    await api(`/api/users/${userId}/meals/${meal.id}`, { method: 'DELETE' })
-    onChange()
+    if (await remove(`/api/users/${userId}/meals/${meal.id}`)) onChange()
   }
 
   if (meals.length === 0) {
@@ -42,7 +41,7 @@ function MealList({ userId, meals, onChange, onEdit }: Props) {
         <button className="back" onClick={() => onEdit(meal)}>
           修正
         </button>
-        <button className="back" onClick={() => remove(meal)}>
+        <button className="back" onClick={() => removeRecord(meal)}>
           削除
         </button>
       </div>
