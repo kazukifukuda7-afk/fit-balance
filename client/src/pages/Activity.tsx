@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
+import type { ActivityRecord } from '../components/ActivityList.tsx'
 
 type Props = {
   userId: number
   date: string
   onDone: () => void
+  record?: ActivityRecord
 }
 
-function Activity({ userId, date, onDone }: Props) {
+function Activity({ userId, date, onDone, record }: Props) {
   const [kinds, setKinds] = useState<{ name: string }[]>([])
-  const [kind, setKind] = useState('')
-  const [minutes, setMinutes] = useState('30')
+  const [kind, setKind] = useState(record?.kind ?? '')
+  const [minutes, setMinutes] = useState(String(record?.minutes ?? 30))
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -22,8 +24,9 @@ function Activity({ userId, date, onDone }: Props) {
   const save = async () => {
     setSaving(true)
     setError('')
-    const res = await fetch(`/api/users/${userId}/activities`, {
-      method: 'POST',
+    const url = `/api/users/${userId}/activities`
+    const res = await fetch(record ? `${url}/${record.id}` : url, {
+      method: record ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ date, kind, minutes: Number(minutes) }),
     }).catch(() => null)
@@ -41,7 +44,7 @@ function Activity({ userId, date, onDone }: Props) {
       <button className="back" onClick={onDone}>
         ← 戻る
       </button>
-      <h1>運動を記録</h1>
+      <h1>運動を{record ? '修正' : '記録'}</h1>
       <p className="note">{date}</p>
 
       <section className="card">

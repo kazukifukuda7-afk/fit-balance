@@ -14,13 +14,14 @@ import {
   workoutHours,
   type Sex,
 } from './domain/calc.ts'
-import { getSettings, listBodyLogs } from './repositories/profile.ts'
-import { profileRoutes } from './routes/profile.ts'
 import { listActivities } from './repositories/activities.ts'
-import { activityRoutes } from './routes/activities.ts'
 import { listMeals } from './repositories/meals.ts'
-import { mealRoutes } from './routes/meals.ts'
+import { getSettings, listBodyLogs } from './repositories/profile.ts'
 import { listWorkouts } from './repositories/workouts.ts'
+import { activityRoutes } from './routes/activities.ts'
+import { exerciseRoutes } from './routes/exercises.ts'
+import { mealRoutes } from './routes/meals.ts'
+import { profileRoutes } from './routes/profile.ts'
 import { workoutRoutes } from './routes/workouts.ts'
 
 type UserRow = {
@@ -34,7 +35,9 @@ type UserRow = {
 
 const app = express()
 const port = Number(process.env.PORT) || 3000
+
 app.use(express.json())
+app.use('/api', exerciseRoutes)
 app.use('/api', workoutRoutes)
 app.use('/api', mealRoutes)
 app.use('/api', activityRoutes)
@@ -61,13 +64,13 @@ app.get('/api/users/:userId/days/:date', (req, res) => {
   }
 
   const age = ageOn(user.birth_date, date)
-    const weightKg = weightOn(listBodyLogs(user.id), user.weight_kg, date)
+  const weightKg = weightOn(listBodyLogs(user.id), user.weight_kg, date)
   const bmrKcal = bmr(user.sex, weightKg, user.height_cm, age)
-    const workouts = listWorkouts(user.id, date).map((workout) => {
+  const workouts = listWorkouts(user.id, date).map((workout) => {
     const hours = workoutHours(workout.sets.map((set) => set.reps), workout.restSeconds)
-        return {
+    return {
       ...workout,
-            kcal: exerciseKcal(workout.mets, weightKg, hours),
+      kcal: exerciseKcal(workout.mets, weightKg, hours),
       summary: groupSets(workout.sets),
     }
   })
@@ -80,9 +83,9 @@ app.get('/api/users/:userId/days/:date', (req, res) => {
     0,
   )
   const burnKcal = dailyBurn(bmrKcal, exerciseTotal)
-    const meals = listMeals(user.id, date)
+  const meals = listMeals(user.id, date)
   const mealKcals = meals.map((meal) => meal.kcal)
-    const goal = getSettings(user.id)
+  const goal = getSettings(user.id)
 
   res.json({
     name: user.name,
@@ -97,7 +100,7 @@ app.get('/api/users/:userId/days/:date', (req, res) => {
     meals,
     intakeKcal: mealKcals.reduce((sum, kcal) => sum + kcal, 0),
     balanceKcal: balance(mealKcals, burnKcal),
-        target: targets(burnKcal, weightKg, goal),
+    target: targets(burnKcal, weightKg, goal),
   })
 })
 

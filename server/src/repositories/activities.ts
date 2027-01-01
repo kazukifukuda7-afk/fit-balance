@@ -29,3 +29,18 @@ export function deleteActivity(userId: number, id: number): boolean {
     .run(id, userId)
   return result.changes > 0
 }
+
+export function updateActivity(
+  userId: number,
+  id: number,
+  kind: { name: string; mets: number },
+  minutes: number,
+): boolean {
+  const result = db
+    .prepare(
+      `UPDATE activities SET kind = ?, mets = ?, minutes = ?
+       WHERE id = ? AND user_id = ?`,
+    )
+    .run(kind.name, kind.mets, minutes, id, userId)
+  return result.changes > 0
+}

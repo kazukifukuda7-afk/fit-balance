@@ -11,11 +11,12 @@ type Props = {
   userId: number
   meals: MealRecord[]
   onChange: () => void
+  onEdit: (meal: MealRecord) => void
 }
 
 const gram = (value: number | null) => (value === null ? '未入力' : `${value}g`)
 
-function MealList({ userId, meals, onChange }: Props) {
+function MealList({ userId, meals, onChange, onEdit }: Props) {
   const remove = async (meal: MealRecord) => {
     if (!window.confirm(`${meal.name}の記録を消しますか？`)) return
     await fetch(`/api/users/${userId}/meals/${meal.id}`, { method: 'DELETE' })
@@ -35,9 +36,14 @@ function MealList({ userId, meals, onChange }: Props) {
           P {gram(meal.protein)} / F {gram(meal.fat)} / C {gram(meal.carbs)}
         </p>
       </div>
-      <button className="back" onClick={() => remove(meal)}>
-        削除
-      </button>
+      <div className="actions">
+        <button className="back" onClick={() => onEdit(meal)}>
+          修正
+        </button>
+        <button className="back" onClick={() => remove(meal)}>
+          削除
+        </button>
+      </div>
     </div>
   ))
 }

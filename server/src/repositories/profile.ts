@@ -1,5 +1,5 @@
 import { db } from '../db.ts'
-import { weightOn, type BodyLog } from '../domain/calc.ts'
+import { weightOn, type BodyLog, type Sex } from '../domain/calc.ts'
 
 export type Settings = {
   restSeconds: number
@@ -32,6 +32,23 @@ export function saveSettings(userId: number, s: Settings) {
        (user_id, rest_seconds, kcal_adjust, protein_per_kg, fat_ratio)
      VALUES (?, ?, ?, ?, ?)`,
   ).run(userId, s.restSeconds, s.kcalAdjust, s.proteinPerKg, s.fatRatio)
+}
+
+export type Body = { sex: Sex; birthDate: string; heightCm: number }
+
+export function getBody(userId: number): Body | undefined {
+  return db
+    .prepare(
+      `SELECT sex, birth_date AS birthDate, height_cm AS heightCm
+       FROM users WHERE id = ?`,
+    )
+    .get(userId) as Body | undefined
+}
+
+export function saveBody(userId: number, body: Body) {
+  db.prepare(
+    'UPDATE users SET sex = ?, birth_date = ?, height_cm = ? WHERE id = ?',
+  ).run(body.sex, body.birthDate, body.heightCm, userId)
 }
 
 export function listBodyLogs(userId: number): BodyLog[] {

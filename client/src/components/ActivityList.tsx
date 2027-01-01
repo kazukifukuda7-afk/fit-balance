@@ -9,9 +9,10 @@ type Props = {
   userId: number
   activities: ActivityRecord[]
   onChange: () => void
+  onEdit: (activity: ActivityRecord) => void
 }
 
-function ActivityList({ userId, activities, onChange }: Props) {
+function ActivityList({ userId, activities, onChange, onEdit }: Props) {
   const remove = async (activity: ActivityRecord) => {
     if (!window.confirm(`${activity.kind}の記録を消しますか？`)) return
     await fetch(`/api/users/${userId}/activities/${activity.id}`, {
@@ -31,9 +32,14 @@ function ActivityList({ userId, activities, onChange }: Props) {
         <p>{activity.minutes}分</p>
         <p className="note">約{Math.round(activity.kcal)} kcal</p>
       </div>
-      <button className="back" onClick={() => remove(activity)}>
-        削除
-      </button>
+      <div className="actions">
+        <button className="back" onClick={() => onEdit(activity)}>
+          修正
+        </button>
+        <button className="back" onClick={() => remove(activity)}>
+          削除
+        </button>
+      </div>
     </div>
   ))
 }

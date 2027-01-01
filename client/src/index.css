@@ -266,3 +266,10 @@ button:disabled {
   padding-left: 8px;
   border-left: 3px solid var(--line);
 }
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 16px;
+  margin-left: 12px;
+}

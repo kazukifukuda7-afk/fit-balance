@@ -2,10 +2,15 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { activityKinds } from '../activityKinds.ts'
 import { db } from '../db.ts'
-import { addActivity, deleteActivity } from '../repositories/activities.ts'
+import {
+  addActivity,
+  deleteActivity,
+  updateActivity,
+} from '../repositories/activities.ts'
+import { recordDate } from '../today.ts'
 
 const activityInput = z.object({
-  date: z.iso.date(),
+  date: recordDate,
   kind: z.string(),
   minutes: z.number().int().min(1).max(1440),
 })
@@ -38,4 +43,19 @@ activityRoutes.post('/users/:userId/activities', (req, res) => {
 activityRoutes.delete('/users/:userId/activities/:id', (req, res) => {
   const deleted = deleteActivity(Number(req.params.userId), Number(req.params.id))
   res.status(deleted ? 200 : 404).json({ deleted })
+})
+
+activityRoutes.put('/users/:userId/activities/:id', (req, res) => {
+  const input = activityInput.safeParse(req.body)
+  if (!input.success) {
+    res.status(400).json({ message: '入力した値を確認してください' })
+    return
+  }
+
+  const { userId, id } = req.params
+  const kind = activityKinds.find((k) => k.name === input.data.kind)
+  const updated =
+    kind !== undefined &&
+    updateActivity(Number(userId), Number(id), kind, input.data.minutes)
+  res.status(updated ? 200 : 404).json({ updated })
 })
