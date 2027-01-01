@@ -18,12 +18,32 @@ function Workout({ userId, onDone }: Props) {
   const [sets, setSets] = useState<WorkoutSet[]>([{ weightKg: 20, reps: 10 }])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+    const [kcal, setKcal] = useState<number | null>(null)
 
   useEffect(() => {
     fetch('/api/exercises')
       .then((res) => res.json())
       .then((data) => setExercises(data))
   }, [])
+
+    // 種目やセットが変わるたびに、サーバーで計算し直す
+  useEffect(() => {
+    if (exerciseId === null) return
+    let latest = true
+    fetch(`/api/users/${userId}/workouts/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ exerciseId, date: today(), sets }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null)
+      .then((data) => {
+        if (latest) setKcal(data ? data.kcal : null)
+      })
+    return () => {
+      latest = false
+    }
+  }, [userId, exerciseId, sets])
 
   const changeSet = (index: number, change: Partial<WorkoutSet>) => {
     setSets(sets.map((set, i) => (i === index ? { ...set, ...change } : set)))
@@ -127,6 +147,14 @@ function Workout({ userId, onDone }: Props) {
             − 最後のセットを消す
           </button>
         </div>
+      </section>
+
+            <section className="card">
+        <h2>3. 消費カロリー（推定）</h2>
+        <p className="big">
+          {kcal === null ? '—' : Math.round(kcal)} <small>kcal</small>
+        </p>
+        <p className="note">種目、回数、セット数、体重から計算しています。</p>
       </section>
 
       {error && <p role="alert">{error}</p>}

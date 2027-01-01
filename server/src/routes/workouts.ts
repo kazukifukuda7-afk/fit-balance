@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { db } from '../db.ts'
+import { exerciseKcal, workoutHours } from '../domain/calc.ts'
 import { addWorkout, deleteWorkout, listExercises } from '../repositories/workouts.ts'
 
 const REST_SECONDS = 120
@@ -42,6 +43,28 @@ workoutRoutes.post('/users/:userId/workouts', (req, res) => {
 
   addWorkout(userId, input.data.date, exercise, REST_SECONDS, input.data.sets)
   res.status(201).json({ message: '保存しました' })
+})
+
+// 保存せずに、消費カロリーだけを計算する
+workoutRoutes.post('/users/:userId/workouts/preview', (req, res) => {
+  const input = workoutInput.safeParse(req.body)
+  if (!input.success) {
+    res.status(400).json({ message: '入力した値を確認してください' })
+    return
+  }
+
+  const user = db
+    .prepare('SELECT weight_kg AS weightKg FROM users WHERE id = ?')
+    .get(Number(req.params.userId)) as { weightKg: number } | undefined
+  const exercise = listExercises().find((e) => e.id === input.data.exerciseId)
+  if (!user || !exercise) {
+    res.status(404).json({ message: '人物か種目が見つかりません' })
+    return
+  }
+
+  const reps = input.data.sets.map((set) => set.reps)
+  const hours = workoutHours(reps, REST_SECONDS)
+  res.json({ kcal: exerciseKcal(exercise.mets, user.weightKg, hours) })
 })
 
 workoutRoutes.delete('/users/:userId/workouts/:id', (req, res) => {
