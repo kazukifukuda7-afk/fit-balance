@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { api } from '../api.ts'
 import type { WorkoutRecord } from '../components/WorkoutList.tsx'
 import { bodyParts, type Exercise } from '../exercise.ts'
 
@@ -24,7 +25,7 @@ function Workout({ userId, date, onDone, record }: Props) {
   const [kcal, setKcal] = useState<number | null>(null)
 
   useEffect(() => {
-    fetch(`/api/users/${userId}/exercises`)
+    api(`/api/users/${userId}/exercises`)
       .then((res) => res.json())
       .then((data: Exercise[]) => {
         setExercises(data)
@@ -38,7 +39,7 @@ function Workout({ userId, date, onDone, record }: Props) {
   useEffect(() => {
     if (exerciseId === null) return
     let latest = true
-    fetch(`/api/users/${userId}/workouts/preview`, {
+    api(`/api/users/${userId}/workouts/preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ exerciseId, date, sets }),
@@ -61,7 +62,7 @@ function Workout({ userId, date, onDone, record }: Props) {
     setSaving(true)
     setError('')
     const url = `/api/users/${userId}/workouts`
-    const res = await fetch(record ? `${url}/${record.id}` : url, {
+    const res = await api(record ? `${url}/${record.id}` : url, {
       method: record ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ exerciseId, date, sets, memo }),

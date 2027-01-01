@@ -1,3 +1,5 @@
+import { api } from '../api.ts'
+
 export type MealRecord = {
   id: number
   name: string
@@ -19,7 +21,7 @@ const gram = (value: number | null) => (value === null ? '未入力' : `${value}
 function MealList({ userId, meals, onChange, onEdit }: Props) {
   const remove = async (meal: MealRecord) => {
     if (!window.confirm(`${meal.name}の記録を消しますか？`)) return
-    await fetch(`/api/users/${userId}/meals/${meal.id}`, { method: 'DELETE' })
+    await api(`/api/users/${userId}/meals/${meal.id}`, { method: 'DELETE' })
     onChange()
   }
 

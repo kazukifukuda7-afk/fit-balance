@@ -1,3 +1,5 @@
+import { api } from '../api.ts'
+
 export type WorkoutRecord = {
   id: number
   exerciseId: number
@@ -18,7 +20,7 @@ type Props = {
 function WorkoutList({ userId, workouts, onChange, onEdit }: Props) {
   const remove = async (workout: WorkoutRecord) => {
     if (!window.confirm(`${workout.name}の記録を消しますか？`)) return
-    await fetch(`/api/users/${userId}/workouts/${workout.id}`, { method: 'DELETE' })
+    await api(`/api/users/${userId}/workouts/${workout.id}`, { method: 'DELETE' })
     onChange()
   }
 

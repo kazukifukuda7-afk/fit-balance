@@ -1,22 +1,56 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Form } from './form.ts'
 import Activity from './pages/Activity.tsx'
 import Calendar from './pages/Calendar.tsx'
 import Home from './pages/Home.tsx'
+import Login from './pages/Login.tsx'
 import Meal from './pages/Meal.tsx'
-import People from './pages/People.tsx'
 import Settings from './pages/Settings.tsx'
 import Workout from './pages/Workout.tsx'
 import { today } from './today.ts'
 
 function App() {
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [userId, setUserId] = useState<number | null>(null)
   const [page, setPage] = useState<'home' | 'calendar' | 'settings'>('home')
   const [date, setDate] = useState(today())
   const [form, setForm] = useState<Form | null>(null)
 
+  // 開いたときに、ログインしたままかをサーバーに聞く
+  const checkLogin = useCallback(() => {
+    fetch('/api/me')
+      .then((res) => res.json())
+      .then((data) => {
+        setUserId(data.userId)
+        setStatus('ready')
+      })
+      .catch(() => setStatus('error'))
+  }, [])
+
+  useEffect(checkLogin, [checkLogin])
+
+  const logout = async () => {
+    const res = await fetch('/api/logout', { method: 'POST' }).catch(() => null)
+    if (res?.ok) window.location.reload()
+    else window.alert('ログアウトできませんでした。もう一度試してください。')
+  }
+
+  if (status === 'loading') return <p className="page">読み込み中…</p>
+
+  if (status === 'error') {
+    return (
+      <main className="page">
+        <h1>fit-balance</h1>
+        <p role="alert">サーバーにつながりません。</p>
+        <button className="primary" onClick={checkLogin}>
+          もう一度試す
+        </button>
+      </main>
+    )
+  }
+
   if (userId === null) {
-    return <People onSelect={setUserId} />
+    return <Login onLogin={setUserId} />
   }
 
   const formProps = {
@@ -40,7 +74,7 @@ function App() {
   return (
     <>
       {page === 'home' && (
-        <Home userId={userId} onBack={() => setUserId(null)} onOpen={setForm} />
+        <Home userId={userId} onLogout={logout} onOpen={setForm} />
       )}
       {page === 'calendar' && (
         <Calendar

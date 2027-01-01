@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { api } from '../api.ts'
 
 export type Body = {
   sex: 'male' | 'female'
@@ -23,7 +24,7 @@ function BodyInfo({ userId, body }: Props) {
   const [message, setMessage] = useState('')
 
   const save = async () => {
-    const res = await fetch(`/api/users/${userId}/body`, {
+    const res = await api(`/api/users/${userId}/body`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sex, birthDate, heightCm: Number(height) }),

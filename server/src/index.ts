@@ -19,11 +19,12 @@ import { listMeals } from './repositories/meals.ts'
 import { getSettings, listBodyLogs } from './repositories/profile.ts'
 import { listWorkouts } from './repositories/workouts.ts'
 import { activityRoutes } from './routes/activities.ts'
+import { authRoutes, requireOwner } from './routes/auth.ts'
 import { exerciseRoutes } from './routes/exercises.ts'
 import { mealRoutes } from './routes/meals.ts'
 import { profileRoutes } from './routes/profile.ts'
 import { workoutRoutes } from './routes/workouts.ts'
-import { resetSample } from './sample.ts'
+import { resetPerson } from './sample.ts'
 
 type UserRow = {
   id: number
@@ -38,6 +39,10 @@ const app = express()
 const port = Number(process.env.PORT) || 3000
 
 app.use(express.json())
+app.use('/api', authRoutes)
+
+// この下の /api/users/番号 は、ログインした本人だけが使える
+app.use('/api/users/:userId', requireOwner)
 app.use('/api', exerciseRoutes)
 app.use('/api', workoutRoutes)
 app.use('/api', mealRoutes)
@@ -48,15 +53,10 @@ app.get('/api/health', (req, res) => {
   res.json({ message: 'サーバーとつながりました' })
 })
 
-// 全員の記録を、最初の状態に戻す
-app.post('/api/reset', (req, res) => {
-  resetSample()
-  res.json({ message: '最初の状態に戻しました' })
-})
-
-app.get('/api/users', (req, res) => {
-  const users = db.prepare('SELECT * FROM users ORDER BY id').all()
-  res.json(users)
+// 自分の記録を、最初の状態に戻す
+app.post('/api/users/:userId/reset', (req, res) => {
+  const done = resetPerson(Number(req.params.userId))
+  res.status(done ? 200 : 404).json({ done })
 })
 
 app.get('/api/users/:userId/days/:date', (req, res) => {
