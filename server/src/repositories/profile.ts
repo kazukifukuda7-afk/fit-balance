@@ -1,19 +1,6 @@
 import { db } from '../db.ts'
 import { weightOn, type BodyLog, type Sex } from '../domain/calc.ts'
-
-export type Settings = {
-  restSeconds: number
-  kcalAdjust: number
-  proteinPerKg: number
-  fatRatio: number
-}
-
-const defaults: Settings = {
-  restSeconds: 120,
-  kcalAdjust: 300,
-  proteinPerKg: 2,
-  fatRatio: 0.25,
-}
+import { defaultSettings, type Settings } from '../domain/settings.ts'
 
 export function getSettings(userId: number): Settings {
   const row = db
@@ -23,7 +10,7 @@ export function getSettings(userId: number): Settings {
        FROM settings WHERE user_id = ?`,
     )
     .get(userId) as Settings | undefined
-  return row ?? defaults
+  return row ?? defaultSettings
 }
 
 export function saveSettings(userId: number, s: Settings) {

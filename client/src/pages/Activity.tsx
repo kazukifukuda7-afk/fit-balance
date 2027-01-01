@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getJson } from '../api.ts'
+import { api, getJson } from '../api.ts'
 import type { ActivityRecord } from '../components/ActivityList.tsx'
 
 type Props = {
@@ -26,7 +26,7 @@ function Activity({ userId, date, onDone, record }: Props) {
     setSaving(true)
     setError('')
     const url = `/api/users/${userId}/activities`
-    const res = await fetch(record ? `${url}/${record.id}` : url, {
+    const res = await api(record ? `${url}/${record.id}` : url, {
       method: record ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ date, kind, minutes: Number(minutes) }),

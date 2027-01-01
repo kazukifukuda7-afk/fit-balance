@@ -1,19 +1,7 @@
 import { Router } from 'express'
-import { z } from 'zod'
 import { db } from '../db.ts'
+import { mealInput } from '../inputs.ts'
 import { addMeal, deleteMeal, updateMeal } from '../repositories/meals.ts'
-import { recordDate } from '../today.ts'
-
-const gram = z.number().min(0).max(1000).nullable()
-
-const mealInput = z.object({
-  date: recordDate,
-  name: z.string().trim().min(1).max(50),
-  kcal: z.number().int().min(0).max(10000),
-  protein: gram,
-  fat: gram,
-  carbs: gram,
-})
 
 export const mealRoutes = Router()
 

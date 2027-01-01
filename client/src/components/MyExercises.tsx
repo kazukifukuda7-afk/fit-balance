@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getJson } from '../api.ts'
+import { api, getJson } from '../api.ts'
 import { bodyParts, type Exercise } from '../exercise.ts'
 
 type Props = {
@@ -31,7 +31,7 @@ function MyExercises({ userId }: Props) {
   }
 
   const send = async (path: string, method: string, body: object) => {
-    const res = await fetch(url + path, {
+    const res = await api(url + path, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

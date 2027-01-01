@@ -1,7 +1,7 @@
 import { Router } from 'express'
-import { z } from 'zod'
 import { db } from '../db.ts'
 import { exerciseKcal, workoutHours } from '../domain/calc.ts'
+import { monthInput, workoutInput } from '../inputs.ts'
 import { getSettings, getWeight } from '../repositories/profile.ts'
 import { findExercise } from '../repositories/exercises.ts'
 import {
@@ -10,27 +10,11 @@ import {
   listWorkoutDates,
   updateWorkout,
 } from '../repositories/workouts.ts'
-import { recordDate } from '../today.ts'
-
-const workoutInput = z.object({
-  exerciseId: z.number().int(),
-  date: recordDate,
-  memo: z.string().trim().max(200).default(''),
-  sets: z
-    .array(
-      z.object({
-        weightKg: z.number().min(0).max(500),
-        reps: z.number().int().min(1).max(999),
-      }),
-    )
-    .min(1)
-    .max(50),
-})
 
 export const workoutRoutes = Router()
 
 workoutRoutes.get('/users/:userId/calendar', (req, res) => {
-  const month = z.string().regex(/^\d{4}-\d{2}$/).safeParse(req.query.month)
+  const month = monthInput.safeParse(req.query.month)
   if (!month.success) {
     res.status(400).json({ message: '月の形が正しくありません' })
     return
