@@ -1,34 +1,51 @@
 import { useCallback, useEffect, useState } from 'react'
+import { getJson } from './api.ts'
 import NavBar, { type Page } from './components/NavBar.tsx'
 import type { Form } from './form.ts'
 import Activity from './pages/Activity.tsx'
 import Home from './pages/Home.tsx'
-import Login from './pages/Login.tsx'
 import Meal from './pages/Meal.tsx'
+import People, { type User } from './pages/People.tsx'
 import Settings from './pages/Settings.tsx'
 import Workout from './pages/Workout.tsx'
 import { today } from './today.ts'
 
+// 選んだ人をブラウザに覚えておくときの名前
+const SAVED = 'fit-balance-user'
+
 function App() {
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [userId, setUserId] = useState<number | null>(null)
+  const [users, setUsers] = useState<User[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [userId, setUserId] = useState(() => Number(localStorage.getItem(SAVED)))
   const [page, setPage] = useState<Page>('home')
   const [date, setDate] = useState(today())
   const [form, setForm] = useState<Form | null>(null)
   const [pageKey, setPageKey] = useState(0)
 
-  // 開いたときに、ログインしたままかをサーバーに聞く
-  const checkLogin = useCallback(() => {
-    fetch('/api/me')
-      .then((res) => res.json())
+  const loadUsers = useCallback(() => {
+    getJson<User[]>('/api/users')
       .then((data) => {
-        setUserId(data.userId)
-        setStatus('ready')
+        setUsers(data)
+        setFailed(false)
       })
-      .catch(() => setStatus('error'))
+      .catch(() => setFailed(true))
   }, [])
 
-  useEffect(checkLogin, [checkLogin])
+  useEffect(loadUsers, [loadUsers])
+
+  const selectUser = (id: number) => {
+    localStorage.setItem(SAVED, String(id))
+    setUserId(id)
+    movePage('home')
+  }
+
+  // 人を選ぶ画面に戻る
+  const clearUser = () => {
+    localStorage.removeItem(SAVED)
+    setUserId(0)
+    loadUsers()
+    window.scrollTo(0, 0)
+  }
 
   const movePage = (next: Page) => {
     setPage(next)
@@ -48,28 +65,23 @@ function App() {
     window.scrollTo(0, 0)
   }
 
-  const logout = async () => {
-    const res = await fetch('/api/logout', { method: 'POST' }).catch(() => null)
-    if (res?.ok) window.location.reload()
-    else window.alert('ログアウトできませんでした。もう一度試してください。')
-  }
-
-  if (status === 'loading') return <p className="page">読み込み中…</p>
-
-  if (status === 'error') {
+  if (failed) {
     return (
       <main className="page">
         <h1>fit-balance</h1>
         <p role="alert">サーバーにつながりません。</p>
-        <button className="primary" onClick={checkLogin}>
+        <button className="primary" onClick={loadUsers}>
           もう一度試す
         </button>
       </main>
     )
   }
 
-  if (userId === null) {
-    return <Login onLogin={setUserId} />
+  if (!users) return <p className="page">読み込み中…</p>
+
+  // 覚えていた人がもういないときも、選ぶ画面を出す
+  if (!users.some((user) => user.id === userId)) {
+    return <People users={users} onSelect={selectUser} />
   }
 
   const formProps = {
@@ -102,7 +114,7 @@ function App() {
         />
       )}
       {page === 'settings' && (
-        <Settings key={pageKey} userId={userId} onLogout={logout} />
+        <Settings key={pageKey} userId={userId} onSwitch={clearUser} />
       )}
       <NavBar page={page} onMove={movePage} />
     </>

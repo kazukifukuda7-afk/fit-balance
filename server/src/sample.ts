@@ -1,36 +1,23 @@
 import { db, transaction } from './db.ts'
 import { ageOn, bmr } from './domain/calc.ts'
-import { hashPassword } from './domain/password.ts'
 import './exercises.ts'
-import { getLoginId } from './repositories/accounts.ts'
-import { SAMPLE_PASSWORD, mealMenus, people, workoutMenus } from './sampleData.ts'
+import { mealMenus, people, workoutMenus } from './sampleData.ts'
 import { daysAgo, today } from './today.ts'
 
 const DAYS = 30
 
-// 架空の20人と30日分の記録を入れ直す。自分で登録した人は消さない
-export async function resetSample() {
-  const passwordHash = await hashPassword(SAMPLE_PASSWORD)
+// 架空の20人と30日分の記録を入れ直す
+export function resetSample() {
   transaction(() => {
-    // その人の記録も一緒に消える
-    db.prepare(
-      `DELETE FROM users WHERE id NOT IN (
-         SELECT user_id FROM accounts
-         WHERE login_id NOT IN (SELECT value FROM json_each(?)))`,
-    ).run(JSON.stringify(people.map((p) => p.loginId)))
-    people.forEach((_, index) => addPerson(index, passwordHash))
+    db.exec('DELETE FROM users') // その人の記録も一緒に消える
+    people.forEach((_, index) => addPerson(index))
   })
 }
 
-// 架空の20人の何番目か。自分で登録した人なら-1
-export function findSample(userId: number): number {
-  const loginId = getLoginId(userId)
-  return people.findIndex((p) => p.loginId === loginId)
-}
-
-// 1人だけを最初の状態に戻す。ログインしたままにするため、番号は変えない
+// 1人だけを最初の状態に戻す。選んだままにするため、番号は変えない
 export function resetPerson(userId: number): boolean {
-  const index = findSample(userId)
+  const user = db.prepare('SELECT name FROM users WHERE id = ?').get(userId)
+  const index = people.findIndex((p) => p.name === user?.name)
   if (index === -1) return false
 
   const person = people[index]
@@ -47,7 +34,7 @@ export function resetPerson(userId: number): boolean {
   return true
 }
 
-function addPerson(index: number, passwordHash: string) {
+function addPerson(index: number) {
   const person = people[index]
   const { lastInsertRowid: userId } = db
     .prepare(
@@ -55,9 +42,6 @@ function addPerson(index: number, passwordHash: string) {
        VALUES (?, ?, ?, ?, ?)`,
     )
     .run(person.name, person.sex, person.birthDate, person.height, person.weight)
-  db.prepare(
-    'INSERT INTO accounts (user_id, login_id, password_hash) VALUES (?, ?, ?)',
-  ).run(userId, person.loginId, passwordHash)
   addRecords(userId, index)
 }
 

@@ -1,4 +1,3 @@
-import { api } from '../api.ts'
 
 type Props = {
   userId: number
@@ -6,8 +5,8 @@ type Props = {
 
 function ResetSample({ userId }: Props) {
   const reset = async () => {
-    if (!window.confirm('自分の記録を、最初の状態に戻しますか？')) return
-    const res = await api(`/api/users/${userId}/reset`, {
+    if (!window.confirm('この人の記録を、最初の状態に戻しますか？')) return
+    const res = await fetch(`/api/users/${userId}/reset`, {
       method: 'POST',
     }).catch(() => null)
     if (res?.ok) {
