@@ -1,19 +1,31 @@
 import { useEffect, useState } from 'react'
 
+type User = {
+  id: number
+  name: string
+  height_cm: number
+  weight_kg: number
+}
+
 function App() {
-  const [message, setMessage] = useState('読み込み中…')
+  const [users, setUsers] = useState<User[]>([])
 
   useEffect(() => {
-    fetch('/api/health')
+    fetch('/api/users')
       .then((res) => res.json())
-      .then((data) => setMessage(data.message))
-      .catch(() => setMessage('サーバーにつながりません'))
+      .then((data) => setUsers(data))
   }, [])
 
   return (
     <main>
       <h1>fit-balance</h1>
-      <p>{message}</p>
+      <ul>
+        {users.map((user) => (
+          <li key={user.id}>
+            {user.name}：{user.height_cm}cm / {user.weight_kg}kg
+          </li>
+        ))}
+      </ul>
     </main>
   )
 }
