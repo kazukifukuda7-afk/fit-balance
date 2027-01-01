@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { api } from '../api.ts'
 
 export type Goal = {
   kcalAdjust: number
@@ -50,7 +49,7 @@ function GoalSettings({ userId, goal }: Props) {
   ]
 
   const save = async () => {
-    const res = await api(`/api/users/${userId}/profile`, {
+    const res = await fetch(`/api/users/${userId}/profile`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api, remove } from '../api.ts'
+import { remove } from '../api.ts'
 import { today } from '../today.ts'
 
 export type BodyLog = { date: string; weightKg: number }
@@ -18,7 +18,7 @@ function WeightLog({ userId, bodyLogs, onChange }: Props) {
   const url = `/api/users/${userId}/body-logs`
 
   const save = async () => {
-    const res = await api(`${url}/${date}`, {
+    const res = await fetch(`${url}/${date}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ weightKg: Number(weight) }),

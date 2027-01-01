@@ -4,8 +4,6 @@ import { DatabaseSync } from 'node:sqlite'
 const file = path.join(import.meta.dirname, '../fit-balance.db')
 // ほかの処理が使っている間は、5秒まで待つ
 export const db = new DatabaseSync(file, { timeout: 5000 })
-// 消した記録がファイルの中に残らないようにする
-db.exec('PRAGMA secure_delete = ON')
 
 // user_idがNULLの種目は最初からあるもの、番号があればその人が追加したもの
 const exerciseColumns = `
@@ -25,18 +23,6 @@ db.exec(`
     birth_date TEXT NOT NULL,
     height_cm  REAL NOT NULL,
     weight_kg  REAL NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS accounts (
-    user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    login_id      TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS sessions (
-    token_hash TEXT PRIMARY KEY,
-    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    expires_at TEXT NOT NULL
   );
 
   CREATE TABLE IF NOT EXISTS exercises (${exerciseColumns});
