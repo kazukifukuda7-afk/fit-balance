@@ -2,14 +2,13 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { db } from '../db.ts'
 import { exerciseKcal, workoutHours } from '../domain/calc.ts'
+import { getSettings, getWeight } from '../repositories/profile.ts'
 import {
   addWorkout,
   deleteWorkout,
   listExercises,
   listWorkoutDates,
 } from '../repositories/workouts.ts'
-
-const REST_SECONDS = 120
 
 const workoutInput = z.object({
   exerciseId: z.number().int(),
@@ -55,7 +54,8 @@ workoutRoutes.post('/users/:userId/workouts', (req, res) => {
     return
   }
 
-  addWorkout(userId, input.data.date, exercise, REST_SECONDS, input.data.sets)
+    const { restSeconds } = getSettings(userId)
+  addWorkout(userId, input.data.date, exercise, restSeconds, input.data.sets)
   res.status(201).json({ message: '保存しました' })
 })
 
@@ -67,18 +67,17 @@ workoutRoutes.post('/users/:userId/workouts/preview', (req, res) => {
     return
   }
 
-  const user = db
-    .prepare('SELECT weight_kg AS weightKg FROM users WHERE id = ?')
-    .get(Number(req.params.userId)) as { weightKg: number } | undefined
+  const userId = Number(req.params.userId)
+  const weightKg = getWeight(userId, input.data.date)
   const exercise = listExercises().find((e) => e.id === input.data.exerciseId)
-  if (!user || !exercise) {
+  if (weightKg === null || !exercise) {
     res.status(404).json({ message: '人物か種目が見つかりません' })
     return
   }
 
   const reps = input.data.sets.map((set) => set.reps)
-  const hours = workoutHours(reps, REST_SECONDS)
-  res.json({ kcal: exerciseKcal(exercise.mets, user.weightKg, hours) })
+  const hours = workoutHours(reps, getSettings(userId).restSeconds)
+  res.json({ kcal: exerciseKcal(exercise.mets, weightKg, hours) })
 })
 
 workoutRoutes.delete('/users/:userId/workouts/:id', (req, res) => {

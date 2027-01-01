@@ -3,12 +3,13 @@ import Calendar from './pages/Calendar.tsx'
 import Home from './pages/Home.tsx'
 import Meal from './pages/Meal.tsx'
 import People from './pages/People.tsx'
+import Settings from './pages/Settings.tsx'
 import Workout from './pages/Workout.tsx'
 import { today } from './today.ts'
 
 function App() {
   const [userId, setUserId] = useState<number | null>(null)
-  const [page, setPage] = useState<'home' | 'calendar'>('home')
+  const [page, setPage] = useState<'home' | 'calendar' | 'settings'>('home')
   const [date, setDate] = useState(today())
   const [adding, setAdding] = useState<'workout' | 'meal' | null>(null)
 
@@ -16,7 +17,7 @@ function App() {
     return <People onSelect={setUserId} />
   }
 
-  const recordDate = page === 'home' ? today() : date
+  const recordDate = page === 'calendar' ? date : today()
   const close = () => setAdding(null)
 
   if (adding === 'workout') {
@@ -29,14 +30,15 @@ function App() {
 
   return (
     <>
-      {page === 'home' ? (
+      {page === 'home' && (
         <Home
           userId={userId}
           onBack={() => setUserId(null)}
           onAddWorkout={() => setAdding('workout')}
           onAddMeal={() => setAdding('meal')}
         />
-      ) : (
+      )}
+      {page === 'calendar' && (
         <Calendar
           userId={userId}
           date={date}
@@ -45,6 +47,7 @@ function App() {
           onAddMeal={() => setAdding('meal')}
         />
       )}
+      {page === 'settings' && <Settings userId={userId} />}
       <nav className="nav">
         <button
           className={page === 'home' ? 'tab on' : 'tab'}
@@ -57,6 +60,12 @@ function App() {
           onClick={() => setPage('calendar')}
         >
           カレンダー
+        </button>
+        <button
+          className={page === 'settings' ? 'tab on' : 'tab'}
+          onClick={() => setPage('settings')}
+        >
+          設定
         </button>
       </nav>
     </>
