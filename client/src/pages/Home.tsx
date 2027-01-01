@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
 import { today } from '../today.ts'
 
-type Workout = {
-  id: number
-  name: string
-  kcal: number
-  sets: { weightKg: number; reps: number }[]
-}
+
 
 type Day = {
   name: string
@@ -16,7 +12,7 @@ type Day = {
   bmrKcal: number
   burnKcal: number
   exerciseTotal: number
-  workouts: Workout[]
+  workouts: WorkoutRecord[]
   target: { kcal: number; protein: number; fat: number; carbs: number }
 }
 
@@ -38,12 +34,6 @@ function Home({ userId, onBack, onAddWorkout }: Props) {
   }, [userId])
 
   useEffect(load, [load])
-
-  const remove = async (workout: Workout) => {
-    if (!window.confirm(`${workout.name}の記録を消しますか？`)) return
-    await fetch(`/api/users/${userId}/workouts/${workout.id}`, { method: 'DELETE' })
-    load()
-  }
 
   if (!day) return <p className="page">読み込み中…</p>
 
@@ -88,21 +78,7 @@ function Home({ userId, onBack, onAddWorkout }: Props) {
 
       <section className="card">
         <h2>今日の筋トレ</h2>
-        {day.workouts.length === 0 && <p className="note">まだ記録がありません。</p>}
-        {day.workouts.map((workout) => (
-          <div key={workout.id} className="record">
-            <div>
-              <strong>{workout.name}</strong>
-              <p className="note">
-                {workout.sets.map((set) => `${set.weightKg}kg×${set.reps}回`).join('、')}
-              </p>
-              <p>約{format(workout.kcal)} kcal</p>
-            </div>
-            <button className="back" onClick={() => remove(workout)}>
-              削除
-            </button>
-          </div>
-        ))}
+                <WorkoutList userId={userId} workouts={day.workouts} onChange={load} />
         <button className="primary" onClick={onAddWorkout}>
           ＋ 筋トレを記録
         </button>

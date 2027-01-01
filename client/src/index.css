@@ -29,7 +29,7 @@ h2 {
 .page {
   max-width: 480px;
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 24px 16px 88px;
 }
 
 .note {
@@ -174,4 +174,71 @@ button:disabled {
   align-items: center;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
+}
+
+.month {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 12px;
+  text-align: center;
+}
+
+.day {
+  height: 48px;
+  padding: 4px 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.day.on {
+  color: #fff;
+  background: var(--accent);
+}
+
+.mark {
+  display: block;
+  height: 10px;
+  font-size: 9px;
+  line-height: 10px;
+  color: var(--accent);
+}
+
+.day.on .mark {
+  color: #fff;
+}
+
+.nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+
+.tab {
+  height: 56px;
+  font: inherit;
+  color: var(--sub);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.tab.on {
+  font-weight: 700;
+  color: var(--accent);
 }
