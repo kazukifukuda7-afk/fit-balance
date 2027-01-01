@@ -11,6 +11,7 @@ type Props = {
 }
 
 function Settings({ userId }: Props) {
+  const [isSample, setIsSample] = useState(false)
   const [body, setBody] = useState<Body | null>(null)
   const [bodyLogs, setBodyLogs] = useState<BodyLog[]>([])
   const [date, setDate] = useState(today())
@@ -25,6 +26,7 @@ function Settings({ userId }: Props) {
     api(`/api/users/${userId}/profile`)
       .then((res) => res.json())
       .then((data) => {
+        setIsSample(data.isSample)
         setBody(data.body)
         setBodyLogs(data.bodyLogs)
         setKcalAdjust(String(data.settings.kcalAdjust))
@@ -156,15 +158,17 @@ function Settings({ userId }: Props) {
       {body && <BodyInfo userId={userId} body={body} />}
       <MyExercises userId={userId} />
 
-      <section className="card">
-        <h2>サンプルのデータ</h2>
-        <p className="note">
-          この人の記録を、最初の30日分に戻します。後から入れた記録は消えます。
-        </p>
-        <button className="primary" onClick={reset}>
-          最初の状態に戻す
-        </button>
-      </section>
+      {isSample && (
+        <section className="card">
+          <h2>サンプルのデータ</h2>
+          <p className="note">
+            この人の記録を、最初の30日分に戻します。後から入れた記録は消えます。
+          </p>
+          <button className="primary" onClick={reset}>
+            最初の状態に戻す
+          </button>
+        </section>
+      )}
     </main>
   )
 }

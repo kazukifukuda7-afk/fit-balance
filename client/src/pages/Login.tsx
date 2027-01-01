@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import Signup from './Signup.tsx'
 
 type Samples = {
   password: string
@@ -15,6 +16,7 @@ function Login({ onLogin }: Props) {
   const [samples, setSamples] = useState<Samples | null>(null)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     fetch('/api/samples')
@@ -40,6 +42,10 @@ function Login({ onLogin }: Props) {
     } else {
       setError(data?.message ?? 'サーバーにつながりません。もう一度試してください。')
     }
+  }
+
+  if (creating) {
+    return <Signup onLogin={onLogin} onBack={() => setCreating(false)} />
   }
 
   return (
@@ -78,6 +84,13 @@ function Login({ onLogin }: Props) {
           {sending ? '確認中…' : 'ログイン'}
         </button>
       </form>
+
+      <section className="card">
+        <h2>はじめて使う人</h2>
+        <button className="primary" onClick={() => setCreating(true)}>
+          新しく登録する
+        </button>
+      </section>
 
       {samples && (
         <section className="card">

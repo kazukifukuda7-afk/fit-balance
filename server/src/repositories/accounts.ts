@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { db } from '../db.ts'
+import { db, transaction } from '../db.ts'
+import type { Body } from './profile.ts'
 
 export const SESSION_DAYS = 7
 
@@ -12,6 +13,32 @@ export function findAccount(loginId: string): Account | undefined {
        FROM accounts WHERE login_id = ?`,
     )
     .get(loginId) as Account | undefined
+}
+
+export type NewAccount = Body & {
+  loginId: string
+  passwordHash: string
+  name: string
+  weightKg: number
+}
+
+// 人物とアカウントを一緒に作る。同じIDがあれば、何も作らずnullを返す
+export function addAccount(input: NewAccount): number | null {
+  let userId: number | null = null
+  transaction(() => {
+    if (findAccount(input.loginId)) return
+    const { lastInsertRowid } = db
+      .prepare(
+        `INSERT INTO users (name, sex, birth_date, height_cm, weight_kg)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(input.name, input.sex, input.birthDate, input.heightCm, input.weightKg)
+    userId = Number(lastInsertRowid)
+    db.prepare(
+      'INSERT INTO accounts (user_id, login_id, password_hash) VALUES (?, ?, ?)',
+    ).run(userId, input.loginId, input.passwordHash)
+  })
+  return userId
 }
 
 export function getLoginId(userId: number): string | undefined {
