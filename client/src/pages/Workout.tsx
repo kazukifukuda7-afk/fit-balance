@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api.ts'
+import { api, getJson } from '../api.ts'
 import type { WorkoutRecord } from '../components/WorkoutList.tsx'
 import { bodyParts, type Exercise } from '../exercise.ts'
 
@@ -25,14 +25,14 @@ function Workout({ userId, date, onDone, record }: Props) {
   const [kcal, setKcal] = useState<number | null>(null)
 
   useEffect(() => {
-    api(`/api/users/${userId}/exercises`)
-      .then((res) => res.json())
-      .then((data: Exercise[]) => {
+    getJson<Exercise[]>(`/api/users/${userId}/exercises`)
+      .then((data) => {
         setExercises(data)
         // 修正のときは、その種目の部位を開いておく
         const current = data.find((e) => e.id === record?.exerciseId)
         if (current) setBodyPart(current.bodyPart)
       })
+      .catch(() => setError('種目を読み込めませんでした。戻って、開き直してください。'))
   }, [userId, record])
 
   // 種目やセットが変わるたびに、サーバーで計算し直す
@@ -112,7 +112,7 @@ function Workout({ userId, date, onDone, record }: Props) {
               </button>
             ))}
         </div>
-        <p className="note">一覧にない種目は、「設定」で追加できます。</p>
+        <p className="note">一覧にない種目は、「設定」の「種目の追加」で足せます。</p>
       </section>
 
       <section className="card">

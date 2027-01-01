@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api.ts'
+import BirthDateInput from './BirthDateInput.tsx'
 
 export type Body = {
   sex: 'male' | 'female'
@@ -38,7 +39,6 @@ function BodyInfo({ userId, body }: Props) {
 
   return (
     <section className="card">
-      <h2>体の情報</h2>
       <p className="note">
         架空の値を入れてください。変えると、過去の消費カロリーも計算し直します。
       </p>
@@ -54,14 +54,7 @@ function BodyInfo({ userId, body }: Props) {
           </button>
         ))}
       </div>
-      <label className="field">
-        生年月日
-        <input
-          type="date"
-          value={birthDate}
-          onChange={(e) => setBirthDate(e.target.value)}
-        />
-      </label>
+      <BirthDateInput value={birthDate} onChange={setBirthDate} />
       <label className="field">
         身長（cm）
         <input

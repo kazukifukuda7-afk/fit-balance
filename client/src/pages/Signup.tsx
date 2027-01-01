@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import BirthDateInput from '../components/BirthDateInput.tsx'
 
 type Props = {
   onLogin: (userId: number) => void
@@ -126,14 +127,7 @@ function Signup({ onLogin, onBack }: Props) {
               </button>
             ))}
           </div>
-          <label className="field">
-            生年月日（18歳以上）
-            <input
-              type="date"
-              value={birthDate}
-              onChange={(e) => setBirthDate(e.target.value)}
-            />
-          </label>
+          <BirthDateInput value={birthDate} onChange={setBirthDate} />
           <label className="field">
             身長（cm）
             <input

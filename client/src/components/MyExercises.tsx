@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from '../api.ts'
+import { api, getJson } from '../api.ts'
 import { bodyParts, type Exercise } from '../exercise.ts'
 
 type Props = {
@@ -17,11 +17,9 @@ function MyExercises({ userId }: Props) {
   const url = `/api/users/${userId}/exercises`
 
   const load = useCallback(() => {
-    api(url)
-      .then((res) => res.json())
-      .then((data: Exercise[]) =>
-        setExercises(data.filter((e) => e.own && !e.archived)),
-      )
+    getJson<Exercise[]>(url)
+      .then((data) => setExercises(data.filter((e) => e.own && !e.archived)))
+      .catch(() => setMessage('種目を読み込めませんでした。'))
   }, [url])
 
   useEffect(load, [load])
@@ -63,7 +61,7 @@ function MyExercises({ userId }: Props) {
 
   return (
     <section className="card">
-      <h2>自分で追加した種目</h2>
+      <h2>追加した種目</h2>
       {exercises.length === 0 && <p className="note">まだありません。</p>}
       {exercises.map((exercise) => (
         <div key={exercise.id} className="record">

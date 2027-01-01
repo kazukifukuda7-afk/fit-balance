@@ -4,6 +4,7 @@
   --line: #dde3df;
   --bg: #f3f5f3;
   --accent: #0b6b4b;
+  --danger: #b3261e;
 }
 
 * {
@@ -78,8 +79,13 @@ h2 {
 }
 
 .pfc dd {
+  margin: 0;
   font-size: 20px;
   font-weight: 700;
+}
+
+.pfc small {
+  font-size: 12px;
 }
 
 .primary {
@@ -174,6 +180,13 @@ button:disabled {
   cursor: pointer;
 }
 
+/* 今日は太字と下線で示す */
+.day.today {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .day.on {
   color: #fff;
   background: var(--accent);
@@ -246,4 +259,133 @@ button:disabled {
   flex-shrink: 0;
   gap: 16px;
   margin-left: 12px;
+}
+
+[role='alert'] {
+  margin-top: 8px;
+  color: var(--danger);
+}
+
+[role='status'] {
+  margin-top: 8px;
+}
+
+.between {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.bar {
+  height: 8px;
+  margin: 6px 0;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 4px;
+}
+
+.bar div {
+  height: 100%;
+  background: var(--accent);
+}
+
+.sub-title {
+  margin-top: 20px;
+}
+
+.day-title {
+  margin-top: 24px;
+  font-size: 18px;
+}
+
+.menu {
+  padding: 0 16px;
+}
+
+.menu-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 68px;
+  padding: 8px 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.menu-row:last-child {
+  border-bottom: none;
+}
+
+.menu-row .note {
+  display: block;
+}
+
+.secondary {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  font: inherit;
+  color: var(--accent);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.help {
+  display: block;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.birth {
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+}
+
+.birth legend {
+  padding: 0;
+  font-size: 14px;
+}
+
+.birth-columns {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
+}
+
+/* 生年月日の一覧。3行分だけ見せて、中をスクロールする */
+.wheel {
+  height: 132px;
+  margin-top: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.wheel-row {
+  display: block;
+  width: 100%;
+  height: 44px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.wheel-row.on {
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
 }

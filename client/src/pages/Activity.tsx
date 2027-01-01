@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api.ts'
+import { api, getJson } from '../api.ts'
 import type { ActivityRecord } from '../components/ActivityList.tsx'
 
 type Props = {
@@ -17,9 +17,9 @@ function Activity({ userId, date, onDone, record }: Props) {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    api('/api/activity-kinds')
-      .then((res) => res.json())
-      .then((data) => setKinds(data))
+    getJson<{ name: string }[]>('/api/activity-kinds')
+      .then(setKinds)
+      .catch(() => setError('運動を読み込めませんでした。戻って、開き直してください。'))
   }, [])
 
   const save = async () => {

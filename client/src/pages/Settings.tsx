@@ -1,174 +1,107 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from '../api.ts'
+import { getJson } from '../api.ts'
 import BodyInfo, { type Body } from '../components/BodyInfo.tsx'
+import GoalSettings, { type Goal } from '../components/GoalSettings.tsx'
+import LoadError from '../components/LoadError.tsx'
 import MyExercises from '../components/MyExercises.tsx'
-import { today } from '../today.ts'
+import ResetSample from '../components/ResetSample.tsx'
+import WeightLog, { type BodyLog } from '../components/WeightLog.tsx'
 
-type BodyLog = { date: string; weightKg: number }
+type Profile = {
+  isSample: boolean
+  body: Body
+  settings: Goal
+  bodyLogs: BodyLog[]
+}
 
 type Props = {
   userId: number
+  onLogout: () => void
 }
 
-function Settings({ userId }: Props) {
-  const [isSample, setIsSample] = useState(false)
-  const [body, setBody] = useState<Body | null>(null)
-  const [bodyLogs, setBodyLogs] = useState<BodyLog[]>([])
-  const [date, setDate] = useState(today())
-  const [weight, setWeight] = useState('')
-  const [kcalAdjust, setKcalAdjust] = useState('')
-  const [proteinPerKg, setProteinPerKg] = useState('')
-  const [fatPercent, setFatPercent] = useState('')
-  const [restSeconds, setRestSeconds] = useState('')
-  const [message, setMessage] = useState('')
+const items = [
+  { id: 'weight', title: '体重', help: '記録する、これまでの記録を見る' },
+  { id: 'goal', title: '目標', help: 'カロリー、PFC、休憩時間' },
+  { id: 'body', title: '体の情報', help: '性別、生年月日、身長' },
+  { id: 'exercises', title: '種目の追加', help: '一覧にない種目を足す、直す' },
+  { id: 'reset', title: '最初の状態に戻す', help: 'お試し用の記録を入れ直す' },
+] as const
+
+type ItemId = (typeof items)[number]['id']
+
+function Settings({ userId, onLogout }: Props) {
+  const [opened, setOpened] = useState<ItemId | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [failed, setFailed] = useState(false)
 
   const load = useCallback(() => {
-    api(`/api/users/${userId}/profile`)
-      .then((res) => res.json())
+    getJson<Profile>(`/api/users/${userId}/profile`)
       .then((data) => {
-        setIsSample(data.isSample)
-        setBody(data.body)
-        setBodyLogs(data.bodyLogs)
-        setKcalAdjust(String(data.settings.kcalAdjust))
-        setProteinPerKg(String(data.settings.proteinPerKg))
-        setFatPercent(String(Math.round(data.settings.fatRatio * 100)))
-        setRestSeconds(String(data.settings.restSeconds))
+        setProfile(data)
+        setFailed(false)
       })
+      .catch(() => setFailed(true))
   }, [userId])
 
   useEffect(load, [load])
 
-  const send = async (url: string, method: string, data?: object) => {
-    const res = await api(`/api/users/${userId}${url}`, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: data && JSON.stringify(data),
-    }).catch(() => null)
-    setMessage(res?.ok ? '保存しました。' : '保存できませんでした。値を確認してください。')
-    return res?.ok ?? false
+  // 項目を開くときも戻るときも、上から見せる
+  const open = (id: ItemId | null) => {
+    setOpened(id)
+    window.scrollTo(0, 0)
+    if (id === null) load()
   }
 
-  const saveWeight = async () => {
-    if (await send(`/body-logs/${date}`, 'PUT', { weightKg: Number(weight) })) {
-      setWeight('')
-      load()
-    }
+  if (failed) {
+    return (
+      <main className="page">
+        <h1>設定</h1>
+        <LoadError onRetry={load} />
+      </main>
+    )
   }
+  if (!profile) return <p className="page">読み込み中…</p>
 
-  const removeWeight = async (log: BodyLog) => {
-    if (!window.confirm(`${log.date}の体重を消しますか？`)) return
-    if (await send(`/body-logs/${log.date}`, 'DELETE')) load()
+  const item = items.find((i) => i.id === opened)
+  if (item) {
+    return (
+      <main className="page">
+        <button className="back" onClick={() => open(null)}>
+          ← 設定に戻る
+        </button>
+        <h1>{item.title}</h1>
+        {item.id === 'weight' && (
+          <WeightLog userId={userId} bodyLogs={profile.bodyLogs} onChange={load} />
+        )}
+        {item.id === 'goal' && (
+          <GoalSettings userId={userId} goal={profile.settings} />
+        )}
+        {item.id === 'body' && <BodyInfo userId={userId} body={profile.body} />}
+        {item.id === 'exercises' && <MyExercises userId={userId} />}
+        {item.id === 'reset' && <ResetSample userId={userId} />}
+      </main>
+    )
   }
-
-  const saveSettings = () =>
-    send('/profile', 'PUT', {
-      kcalAdjust: Number(kcalAdjust),
-      proteinPerKg: Number(proteinPerKg),
-      fatRatio: Number(fatPercent) / 100,
-      restSeconds: Number(restSeconds),
-    })
-
-  const reset = async () => {
-    if (!window.confirm('自分の記録を、最初の状態に戻しますか？')) return
-    const res = await api(`/api/users/${userId}/reset`, {
-      method: 'POST',
-    }).catch(() => null)
-    if (res?.ok) {
-      window.location.reload()
-    } else {
-      window.alert('戻せませんでした。もう一度試してください。')
-    }
-  }
-
-  const goalFields = [
-    { label: '目標カロリーの増減（kcal）', value: kcalAdjust, set: setKcalAdjust },
-    { label: 'たんぱく質（体重1kgあたりg）', value: proteinPerKg, set: setProteinPerKg },
-    { label: '脂質の割合（%）', value: fatPercent, set: setFatPercent },
-    { label: 'セットの間の休憩（秒）', value: restSeconds, set: setRestSeconds },
-  ]
 
   return (
     <main className="page">
       <h1>設定</h1>
-      {message && <p role="status">{message}</p>}
-
-      <section className="card">
-        <h2>体重を記録</h2>
-        <label className="field">
-          日付
-          <input
-            type="date"
-            max={today()}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
-        <label className="field">
-          体重（kg）
-          <input
-            type="number"
-            inputMode="decimal"
-            min="20"
-            max="300"
-            step="0.1"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-          />
-        </label>
-        <button
-          className="primary"
-          disabled={date === '' || weight === ''}
-          onClick={saveWeight}
-        >
-          体重を保存
-        </button>
-        {bodyLogs.map((log) => (
-          <div key={log.date} className="record">
-            <span>
-              {log.date}：<strong>{log.weightKg}kg</strong>
-            </span>
-            <button className="back" onClick={() => removeWeight(log)}>
-              削除
+      <div className="card menu">
+        {items
+          .filter((i) => i.id !== 'reset' || profile.isSample)
+          .map((i) => (
+            <button key={i.id} className="menu-row" onClick={() => open(i.id)}>
+              <span>
+                <strong>{i.title}</strong>
+                <span className="note">{i.help}</span>
+              </span>
+              <span aria-hidden="true">›</span>
             </button>
-          </div>
-        ))}
-      </section>
-
-      <section className="card">
-        <h2>目標</h2>
-        {goalFields.map((field) => (
-          <label key={field.label} className="field">
-            {field.label}
-            <input
-              type="number"
-              value={field.value}
-              onChange={(e) => field.set(e.target.value)}
-            />
-          </label>
-        ))}
-        <button
-          className="primary"
-          disabled={goalFields.some((field) => field.value === '')}
-          onClick={saveSettings}
-        >
-          目標を保存
-        </button>
-      </section>
-
-      {body && <BodyInfo userId={userId} body={body} />}
-      <MyExercises userId={userId} />
-
-      {isSample && (
-        <section className="card">
-          <h2>サンプルのデータ</h2>
-          <p className="note">
-            この人の記録を、最初の30日分に戻します。後から入れた記録は消えます。
-          </p>
-          <button className="primary" onClick={reset}>
-            最初の状態に戻す
-          </button>
-        </section>
-      )}
+          ))}
+      </div>
+      <button className="secondary" onClick={onLogout}>
+        ログアウト
+      </button>
     </main>
   )
 }
