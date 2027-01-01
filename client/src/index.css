@@ -78,14 +78,36 @@ h2 {
   color: var(--sub);
 }
 
-.pfc dd {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
+.pfc > div {
+  text-align: center;
 }
 
-.pfc small {
-  font-size: 12px;
+.pfc dd strong,
+.pfc dd span {
+  display: block;
+}
+
+.ring {
+  display: block;
+  width: 76px;
+  margin: 4px auto;
+}
+
+.ring circle {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 8;
+}
+
+.ring .ring-value {
+  stroke: var(--accent);
+}
+
+.ring text {
+  font-size: 17px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: var(--ink);
 }
 
 .primary {
@@ -210,15 +232,20 @@ button:disabled {
   left: 0;
   right: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
   background: #fff;
   border-top: 1px solid var(--line);
 }
 
 .tab {
-  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 60px;
   font: inherit;
+  font-size: 12px;
   color: var(--sub);
   background: none;
   border: none;
@@ -228,6 +255,16 @@ button:disabled {
 .tab.on {
   font-weight: 700;
   color: var(--accent);
+}
+
+.tab svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .field {
@@ -291,13 +328,60 @@ button:disabled {
   background: var(--accent);
 }
 
-.sub-title {
+h3 {
   margin-top: 20px;
+  font-size: 14px;
+  color: var(--sub);
 }
 
-.day-title {
-  margin-top: 24px;
-  font-size: 18px;
+/* 記録を足す3つのボタン */
+.add {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.add .primary {
+  margin-top: 12px;
+}
+
+/* 食べた量と使った量を比べる棒 */
+.stack {
+  display: flex;
+  height: 20px;
+  margin: 4px 0 12px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 6px;
+}
+
+.eaten {
+  background: var(--accent);
+}
+
+.daily {
+  background: #6b7c8f;
+}
+
+.exercise {
+  background: #d9730d;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 3px;
 }
 
 .menu {
@@ -360,6 +444,7 @@ button:disabled {
 .birth-columns {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr;
+  align-items: start;
   gap: 8px;
 }
 

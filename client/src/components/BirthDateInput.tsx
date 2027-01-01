@@ -23,12 +23,15 @@ type ColumnProps = {
   value: string
   options: number[]
   showFirst?: number
+  open: boolean
+  onOpen: () => void
   onChange: (value: string) => void
+  onPick: (value: string) => void
 }
 
-// 1つの列。上の欄に入力するか、下の一覧をスクロールして押す
+// 1つの列。欄を押すと一覧が出る。数字を入力しても、一覧から選んでもよい
 function Column(props: ColumnProps) {
-  const { label, value, options, showFirst } = props
+  const { label, value, options, showFirst, open } = props
   const [draft, setDraft] = useState<string | null>(null) // 日本語入力で変換中の文字
   const list = useRef<HTMLDivElement>(null)
   const index = options.indexOf(Number(value) || (showFirst ?? 0))
@@ -36,7 +39,7 @@ function Column(props: ColumnProps) {
   // 選んだ数字が、一覧の真ん中に来るようにする
   useEffect(() => {
     if (index >= 0) list.current?.scrollTo({ top: (index - 1) * ROW })
-  }, [index])
+  }, [index, open])
 
   const finish = (text: string) => {
     setDraft(null)
@@ -52,6 +55,9 @@ function Column(props: ColumnProps) {
           autoComplete={props.autoComplete}
           maxLength={props.maxLength}
           value={draft ?? value}
+          aria-expanded={open}
+          onFocus={props.onOpen}
+          onClick={props.onOpen}
           onChange={(e) => {
             if ((e.nativeEvent as InputEvent).isComposing) {
               setDraft(e.target.value)
@@ -62,20 +68,28 @@ function Column(props: ColumnProps) {
           onCompositionEnd={(e) => finish(e.currentTarget.value)}
         />
       </label>
-      <div className="wheel" ref={list} role="group" aria-label={`${label}の一覧`}>
-        {options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            tabIndex={-1}
-            className={option === Number(value) ? 'wheel-row on' : 'wheel-row'}
-            aria-pressed={option === Number(value)}
-            onClick={() => props.onChange(String(option))}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
+      {open && (
+        <div
+          className="wheel"
+          ref={list}
+          role="group"
+          aria-label={`${label}の一覧`}
+          tabIndex={-1}
+        >
+          {options.map((option) => (
+            <button
+              key={option}
+              type="button"
+              tabIndex={-1}
+              className={option === Number(value) ? 'wheel-row on' : 'wheel-row'}
+              aria-pressed={option === Number(value)}
+              onClick={() => props.onPick(String(option))}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -85,6 +99,23 @@ function BirthDateInput({ value, onChange }: Props) {
     const [year = '', month = '', day = ''] = value.split('-')
     return { year, month: month.replace(/^0/, ''), day: day.replace(/^0/, '') }
   })
+
+  const [opened, setOpened] = useState<keyof typeof parts | null>(null)
+  const area = useRef<HTMLFieldSetElement>(null)
+
+  // ほかの場所を押したら、一覧を閉じる
+  useEffect(() => {
+    if (!opened) return
+    const close = (event: Event) => {
+      if (!area.current?.contains(event.target as Node)) setOpened(null)
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('focusin', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('focusin', close)
+    }
+  }, [opened])
 
   const thisYear = Number(today().slice(0, 4))
   const { year, month, day } = parts
@@ -110,34 +141,44 @@ function BirthDateInput({ value, onChange }: Props) {
     onChange(ok ? `${next.year}-${pad(next.month)}-${pad(next.day)}` : '')
   }
 
+  // 一覧から選んだら閉じる。次の欄が空なら、続けて開く
+  const column = (key: keyof typeof parts, next: keyof typeof parts | null) => ({
+    value: parts[key],
+    open: opened === key,
+    onOpen: () => setOpened(key),
+    onChange: (text: string) => change({ [key]: text }),
+    onPick: (text: string) => {
+      change({ [key]: text })
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      setOpened(next && parts[next] === '' ? next : null)
+    },
+  })
+
   return (
-    <fieldset className="birth">
-      <legend>生年月日（入力するか、一覧から選ぶ）</legend>
+    <fieldset className="birth" ref={area}>
+      <legend>生年月日（押すと、一覧からも選べます）</legend>
       <div className="birth-columns">
         <Column
           label="年"
           autoComplete="bday-year"
           maxLength={4}
-          value={year}
           options={range(1900, thisYear - 18).reverse()}
           showFirst={DEFAULT_YEAR}
-          onChange={(text) => change({ year: text })}
+          {...column('year', 'month')}
         />
         <Column
           label="月"
           autoComplete="bday-month"
           maxLength={2}
-          value={month}
           options={range(1, 12)}
-          onChange={(text) => change({ month: text })}
+          {...column('month', 'day')}
         />
         <Column
           label="日"
           autoComplete="bday-day"
           maxLength={2}
-          value={day}
           options={range(1, lastDay || 31)}
-          onChange={(text) => change({ day: text })}
+          {...column('day', null)}
         />
       </div>
       {wrong && <p role="alert">日付を確認してください。18歳以上が対象です。</p>}

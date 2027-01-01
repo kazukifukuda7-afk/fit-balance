@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getJson } from '../api.ts'
+import ActivityList, { type ActivityRecord } from '../components/ActivityList.tsx'
+import BalanceCard from '../components/BalanceCard.tsx'
+import Calendar from '../components/Calendar.tsx'
+import GoalCard from '../components/GoalCard.tsx'
 import LoadError from '../components/LoadError.tsx'
-import type { MealRecord } from '../components/MealList.tsx'
-import { today } from '../today.ts'
+import MealList, { type MealRecord } from '../components/MealList.tsx'
+import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
+import { dateTitle } from '../dateTitle.ts'
+import type { Form } from '../form.ts'
 
 type Day = {
+  date: string
   name: string
   age: number
   heightCm: number
@@ -12,47 +19,53 @@ type Day = {
   bmrKcal: number
   burnKcal: number
   exerciseTotal: number
-  meals: MealRecord[]
   intakeKcal: number
   balanceKcal: number | null
   target: { kcal: number; protein: number; fat: number; carbs: number }
+  meals: MealRecord[]
+  workouts: WorkoutRecord[]
+  activities: ActivityRecord[]
 }
 
 type Props = {
   userId: number
-  onRecord: () => void
+  date: string
+  onSelect: (date: string) => void
+  onOpen: (form: Form) => void
 }
 
-const nutrients = [
-  { key: 'protein', label: 'たんぱく質' },
-  { key: 'fat', label: '脂質' },
-  { key: 'carbs', label: '炭水化物' },
+const forms = [
+  { type: 'meal', label: '食事' },
+  { type: 'workout', label: '筋トレ' },
+  { type: 'activity', label: '運動' },
 ] as const
 
-const format = (value: number) => Math.round(value).toLocaleString()
-
-// 目標のうち、どれだけ食べたか
-function Bar({ value, target }: { value: number; target: number }) {
-  const percent = target > 0 ? Math.min(100, (value / target) * 100) : 100
-  return (
-    <div className="bar" aria-hidden="true">
-      <div style={{ width: `${percent}%` }} />
-    </div>
-  )
-}
-
-function Home({ userId, onRecord }: Props) {
+function Home({ userId, date, onSelect, onOpen }: Props) {
+  const [month, setMonth] = useState(date.slice(0, 7))
+  const [markedDates, setMarkedDates] = useState<string[]>([])
   const [day, setDay] = useState<Day | null>(null)
   const [failed, setFailed] = useState(false)
 
   const load = useCallback(() => {
-    getJson<Day>(`/api/users/${userId}/days/${today()}`)
-      .then((data) => {
-        setDay(data)
+    // 日付を続けて変えたとき、前の日の返事が後から来ても使わない
+    let latest = true
+    Promise.all([
+      getJson<string[]>(`/api/users/${userId}/calendar?month=${month}`),
+      getJson<Omit<Day, 'date'>>(`/api/users/${userId}/days/${date}`),
+    ])
+      .then(([dates, data]) => {
+        if (!latest) return
+        setMarkedDates(dates)
+        setDay({ ...data, date })
         setFailed(false)
       })
-      .catch(() => setFailed(true))
-  }, [userId])
+      .catch(() => {
+        if (latest) setFailed(true)
+      })
+    return () => {
+      latest = false
+    }
+  }, [userId, month, date])
 
   useEffect(load, [load])
 
@@ -65,11 +78,6 @@ function Home({ userId, onRecord }: Props) {
   }
   if (!day) return <p className="page">読み込み中…</p>
 
-  const left = Math.round(day.target.kcal) - Math.round(day.intakeKcal)
-  const hasUnknown = day.meals.some((meal) =>
-    nutrients.some(({ key }) => meal[key] === null),
-  )
-
   return (
     <main className="page">
       <h1>{day.name}</h1>
@@ -77,97 +85,66 @@ function Home({ userId, onRecord }: Props) {
         {day.age}歳 / {day.heightCm}cm / {day.weightKg}kg
       </p>
 
-      <section className="card">
-        <h2>今日の目標カロリー</h2>
-        <p className="big">
-          {format(day.target.kcal)} <small>kcal</small>
-        </p>
-        <Bar value={day.intakeKcal} target={day.target.kcal} />
-        <p className="between">
-          <span className="note">食べた {format(day.intakeKcal)}kcal</span>
-          <strong>
-            {left >= 0
-              ? `あと${left.toLocaleString()}kcal`
-              : `${(-left).toLocaleString()}kcal多い`}
-          </strong>
-        </p>
+      <GoalCard
+        date={day.date}
+        target={day.target}
+        intakeKcal={day.intakeKcal}
+        meals={day.meals}
+      />
 
-        <h2 className="sub-title">目標のPFCまで</h2>
-        <dl className="pfc">
-          {nutrients.map(({ key, label }) => {
-            const target = Math.round(day.target[key])
-            const eaten = Math.round(
-              day.meals.reduce((sum, meal) => sum + (meal[key] ?? 0), 0),
-            )
-            const rest = target - eaten
-            return (
-              <div key={key}>
-                <dt>{label}</dt>
-                <dd>
-                  {rest >= 0 ? (
-                    <>
-                      <small>あと</small>
-                      {rest}g
-                    </>
-                  ) : (
-                    <>
-                      {-rest}g<small>多い</small>
-                    </>
-                  )}
-                </dd>
-                <Bar value={eaten} target={target} />
-                <p className="note">
-                  {eaten} / {target}g
-                </p>
-              </div>
-            )
-          })}
-        </dl>
-        {hasUnknown && (
-          <p className="note">
-            PFCが未入力の食事があります。実際は、もっと食べているかもしれません。
-          </p>
-        )}
-      </section>
+      <Calendar
+        month={month}
+        date={date}
+        markedDates={markedDates}
+        onMonth={setMonth}
+        onSelect={onSelect}
+      />
 
       <section className="card">
-        <h2>今日のカロリー収支（見込み）</h2>
-        {day.balanceKcal === null ? (
-          <>
-            <p>今日の食事が、まだ記録されていません。</p>
-            <button className="primary" onClick={onRecord}>
-              カレンダーで記録する
+        <h2>{dateTitle(day.date)}の記録</h2>
+        <div className="add">
+          {forms.map(({ type, label }) => (
+            <button
+              key={type}
+              className="primary"
+              onClick={() => onOpen({ type })}
+            >
+              ＋ {label}
             </button>
-          </>
-        ) : (
-          <>
-            <p className="big">
-              {day.balanceKcal > 0 && '+'}
-              {format(day.balanceKcal)} <small>kcal</small>
-            </p>
-            <p className="note">
-              食べた {format(day.intakeKcal)} − 使った {format(day.burnKcal)}
-            </p>
-          </>
-        )}
+          ))}
+        </div>
+
+        <h3>食事</h3>
+        <MealList
+          userId={userId}
+          meals={day.meals}
+          onChange={load}
+          onEdit={(record) => onOpen({ type: 'meal', record })}
+        />
+        <h3>筋トレ</h3>
+        <WorkoutList
+          userId={userId}
+          workouts={day.workouts}
+          onChange={load}
+          onEdit={(record) => onOpen({ type: 'workout', record })}
+        />
+        <h3>運動</h3>
+        <ActivityList
+          userId={userId}
+          activities={day.activities}
+          onChange={load}
+          onEdit={(record) => onOpen({ type: 'activity', record })}
+        />
       </section>
 
-      <section className="card">
-        <h2>1日の消費カロリー</h2>
-        <p className="between">
-          <span>生活で使う分（基礎代謝×1.2）</span>
-          <span>{format(day.bmrKcal * 1.2)} kcal</span>
-        </p>
-        <p className="between">
-          <span>運動で使った分</span>
-          <span>{format(day.exerciseTotal)} kcal</span>
-        </p>
-        <p className="between">
-          <strong>合計</strong>
-          <strong>{format(day.burnKcal)} kcal</strong>
-        </p>
-        <p className="note">数値は計算で出した推定値です。</p>
-      </section>
+      <BalanceCard
+        date={day.date}
+        intakeKcal={day.intakeKcal}
+        bmrKcal={day.bmrKcal}
+        exerciseTotal={day.exerciseTotal}
+        burnKcal={day.burnKcal}
+        balanceKcal={day.balanceKcal}
+      />
     </main>
   )
 }
