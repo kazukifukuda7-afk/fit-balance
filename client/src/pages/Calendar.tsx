@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import MealList, { type MealRecord } from '../components/MealList.tsx'
 import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
 import { today } from '../today.ts'
 
@@ -7,15 +8,17 @@ type Props = {
   date: string
   onSelect: (date: string) => void
   onAddWorkout: () => void
+onAddMeal: () => void
 }
 
 const weekdays = ['日', '月', '火', '水', '木', '金', '土']
 const pad = (value: number) => String(value).padStart(2, '0')
 
-function Calendar({ userId, date, onSelect, onAddWorkout }: Props) {
+function Calendar({ userId, date, onSelect, onAddWorkout, onAddMeal }: Props) {
   const [month, setMonth] = useState(date.slice(0, 7))
   const [markedDates, setMarkedDates] = useState<string[]>([])
   const [workouts, setWorkouts] = useState<WorkoutRecord[]>([])
+  const [meals, setMeals] = useState<MealRecord[]>([])
 
   const [year, monthNumber] = month.split('-').map(Number)
   const firstWeekday = new Date(year, monthNumber - 1, 1).getDay()
@@ -33,7 +36,10 @@ function Calendar({ userId, date, onSelect, onAddWorkout }: Props) {
       .then((data) => setMarkedDates(data))
     fetch(`/api/users/${userId}/days/${date}`)
       .then((res) => res.json())
-      .then((data) => setWorkouts(data.workouts))
+            .then((data) => {
+        setWorkouts(data.workouts)
+        setMeals(data.meals)
+      })
   }, [userId, month, date])
 
   useEffect(load, [load])
@@ -81,6 +87,14 @@ function Calendar({ userId, date, onSelect, onAddWorkout }: Props) {
         <WorkoutList userId={userId} workouts={workouts} onChange={load} />
         <button className="primary" onClick={onAddWorkout}>
           ＋ この日の筋トレを記録
+        </button>
+      </section>
+      
+      <section className="card">
+        <h2>{date} の食事</h2>
+        <MealList userId={userId} meals={meals} onChange={load} />
+        <button className="primary" onClick={onAddMeal}>
+          ＋ この日の食事を記録
         </button>
       </section>
     </main>
