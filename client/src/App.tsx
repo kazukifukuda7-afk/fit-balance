@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import NavBar, { type Page } from './components/NavBar.tsx'
 import type { Form } from './form.ts'
 import Activity from './pages/Activity.tsx'
-import Calendar from './pages/Calendar.tsx'
 import Home from './pages/Home.tsx'
 import Login from './pages/Login.tsx'
 import Meal from './pages/Meal.tsx'
@@ -12,10 +12,10 @@ import { today } from './today.ts'
 function App() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [userId, setUserId] = useState<number | null>(null)
-  const [page, setPage] = useState<'home' | 'calendar' | 'settings'>('home')
+  const [page, setPage] = useState<Page>('home')
   const [date, setDate] = useState(today())
   const [form, setForm] = useState<Form | null>(null)
-  const [settingsKey, setSettingsKey] = useState(0)
+  const [pageKey, setPageKey] = useState(0)
 
   // 開いたときに、ログインしたままかをサーバーに聞く
   const checkLogin = useCallback(() => {
@@ -30,10 +30,21 @@ function App() {
 
   useEffect(checkLogin, [checkLogin])
 
-  const movePage = (next: 'home' | 'calendar' | 'settings') => {
+  const movePage = (next: Page) => {
     setPage(next)
-    // 設定を開いている間にもう一度押したら、項目の一覧に戻す
-    setSettingsKey((key) => key + 1)
+    // 同じ所をもう一度押したら、最初の表示（今日、項目の一覧）に戻す
+    setDate(today())
+    setPageKey((key) => key + 1)
+    window.scrollTo(0, 0)
+  }
+
+  const openForm = (next: Form) => {
+    setForm(next)
+    window.scrollTo(0, 0)
+  }
+
+  const closeForm = () => {
+    setForm(null)
     window.scrollTo(0, 0)
   }
 
@@ -63,8 +74,8 @@ function App() {
 
   const formProps = {
     userId,
-    date: page === 'calendar' ? date : today(),
-    onDone: () => setForm(null),
+    date,
+    onDone: closeForm,
   }
 
   if (form?.type === 'workout') {
@@ -83,47 +94,17 @@ function App() {
     <>
       {page === 'home' && (
         <Home
-          userId={userId}
-          onRecord={() => {
-            setDate(today())
-            movePage('calendar')
-          }}
-        />
-      )}
-      {page === 'calendar' && (
-        <Calendar
+          key={pageKey}
           userId={userId}
           date={date}
           onSelect={setDate}
-          onOpen={setForm}
+          onOpen={openForm}
         />
       )}
       {page === 'settings' && (
-        <Settings key={settingsKey} userId={userId} onLogout={logout} />
+        <Settings key={pageKey} userId={userId} onLogout={logout} />
       )}
-      <nav className="nav">
-        <button
-          className={page === 'home' ? 'tab on' : 'tab'}
-          aria-current={page === 'home' ? 'page' : undefined}
-          onClick={() => movePage('home')}
-        >
-          ホーム
-        </button>
-        <button
-          className={page === 'calendar' ? 'tab on' : 'tab'}
-          aria-current={page === 'calendar' ? 'page' : undefined}
-          onClick={() => movePage('calendar')}
-        >
-          カレンダー
-        </button>
-        <button
-          className={page === 'settings' ? 'tab on' : 'tab'}
-          aria-current={page === 'settings' ? 'page' : undefined}
-          onClick={() => movePage('settings')}
-        >
-          設定
-        </button>
-      </nav>
+      <NavBar page={page} onMove={movePage} />
     </>
   )
 }
