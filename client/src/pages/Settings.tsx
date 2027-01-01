@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getJson } from '../api.ts'
+import About from './About.tsx'
 import BodyInfo, { type Body } from '../components/BodyInfo.tsx'
+import DeleteAccount from '../components/DeleteAccount.tsx'
 import GoalSettings, { type Goal } from '../components/GoalSettings.tsx'
 import LoadError from '../components/LoadError.tsx'
 import MyExercises from '../components/MyExercises.tsx'
@@ -25,6 +27,8 @@ const items = [
   { id: 'body', title: '体の情報', help: '性別、生年月日、身長' },
   { id: 'exercises', title: '種目の追加', help: '一覧にない種目を足す、直す' },
   { id: 'reset', title: '最初の状態に戻す', help: 'お試し用の記録を入れ直す' },
+  { id: 'about', title: 'このアプリについて', help: '情報の使い道、計算の出典、問い合わせ' },
+  { id: 'delete', title: 'アカウントの削除', help: 'すべての記録も一緒に消す' },
 ] as const
 
 type ItemId = (typeof items)[number]['id']
@@ -62,6 +66,8 @@ function Settings({ userId, onLogout }: Props) {
   }
   if (!profile) return <p className="page">読み込み中…</p>
 
+  if (opened === 'about') return <About onBack={() => open(null)} />
+
   const item = items.find((i) => i.id === opened)
   if (item) {
     return (
@@ -79,6 +85,7 @@ function Settings({ userId, onLogout }: Props) {
         {item.id === 'body' && <BodyInfo userId={userId} body={profile.body} />}
         {item.id === 'exercises' && <MyExercises userId={userId} />}
         {item.id === 'reset' && <ResetSample userId={userId} />}
+        {item.id === 'delete' && <DeleteAccount userId={userId} />}
       </main>
     )
   }
@@ -88,7 +95,8 @@ function Settings({ userId, onLogout }: Props) {
       <h1>設定</h1>
       <div className="card menu">
         {items
-          .filter((i) => i.id !== 'reset' || profile.isSample)
+          // お試し用は戻すだけ、自分で登録した人は削除だけを出す
+          .filter((i) => i.id !== (profile.isSample ? 'delete' : 'reset'))
           .map((i) => (
             <button key={i.id} className="menu-row" onClick={() => open(i.id)}>
               <span>

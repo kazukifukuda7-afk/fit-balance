@@ -169,6 +169,7 @@ function Workout({ userId, date, onDone, record }: Props) {
           {kcal === null ? '—' : Math.round(kcal)} <small>kcal</small>
         </p>
         <p className="note">種目、回数、セット数、体重から計算しています。</p>
+        <p className="note">運動の強さの出典：2024 Adult Compendium of Physical Activities</p>
       </section>
 
       <section className="card">
