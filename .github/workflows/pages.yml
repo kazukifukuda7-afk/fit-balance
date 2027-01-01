@@ -1,0 +1,48 @@
+name: 公開
+
+# 自動では動かない。GitHubのActionsの画面で「Run workflow」を押したときだけ公開する
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+
+jobs:
+  build:
+    name: 確認と組み立て
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      - run: npm ci --prefix server
+      - run: npm ci --prefix client
+      - name: テスト
+        run: npm test --prefix server
+      - name: 組み立て
+        run: npm run build:pages --prefix client
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: client/dist-pages
+
+  deploy:
+    name: 公開
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

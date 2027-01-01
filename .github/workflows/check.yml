@@ -10,38 +10,37 @@ jobs:
     name: 画面
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: client
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: package.json
           cache: npm
-          cache-dependency-path: client/package-lock.json
-      - run: npm ci
+          cache-dependency-path: '*/package-lock.json'
+      # 計算と入力の検査はサーバーと同じコードを使うので、両方入れる
+      - run: npm ci --prefix server
+      - run: npm ci --prefix client
       - name: 書き方
-        run: npm run lint
-      - name: 型とビルド
-        run: npm run build
+        run: npm run lint --prefix client
+      - name: 型とビルド（サーバー版）
+        run: npm run build --prefix client
+      - name: 型とビルド（GitHub Pages版）
+        run: npm run build:pages --prefix client
 
   server:
     name: サーバー
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: server
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: package.json
           cache: npm
-          cache-dependency-path: server/package-lock.json
-      - run: npm ci
+          cache-dependency-path: '*/package-lock.json'
+      - run: npm ci --prefix server
+      # テストでは、GitHub Pages版の動きも確かめる
       - name: 型
-        run: npm run typecheck
+        run: npm run typecheck --prefix server
       - name: テスト
-        run: npm test
+        run: npm test --prefix server
