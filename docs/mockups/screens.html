@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>fit-balance 画面イメージ</title>
+<style>
+:root{--ink:#17201c;--sub:#5d6963;--line:#dde3df;--bg:#f3f5f3;--card:#fff;--acc:#0b6b4b;--soft:#e2f0ea}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 "Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;color:var(--ink);background:#e6eae7;padding:28px}
+h1{font-size:20px}.lead{color:var(--sub);margin:4px 0 24px}
+.row{display:flex;flex-wrap:wrap;gap:28px}
+figcaption{font-weight:700;margin-bottom:8px}
+.ph{width:375px;height:740px;background:var(--bg);border-radius:28px;border:1px solid #c5cdc8;overflow:hidden;display:flex;flex-direction:column}
+.top{padding:22px 20px 10px;display:flex;justify-content:space-between;align-items:center}
+.top b{font-size:19px}.top span{color:var(--acc);font-weight:600}
+.main{flex:1;padding:0 16px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px}
+.s{color:var(--sub);font-size:13px}.r{display:flex;justify-content:space-between;align-items:center}
+.n{font-variant-numeric:tabular-nums}
+.big{font-size:46px;font-weight:700;line-height:1.15;color:var(--acc)}.big small{font-size:17px}
+.bar{height:7px;border-radius:4px;background:var(--line);margin:3px 0 9px}.bar i{display:block;height:100%;border-radius:4px;background:var(--acc)}
+.li{padding:9px 0;border-top:1px solid var(--line)}.li:first-of-type{border:0}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--line);padding:12px 0 22px;text-align:center;font-size:13px;color:var(--sub)}
+.nav .on{color:var(--acc);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:3px}
+.cal div{height:39px;padding-top:5px;border-radius:10px}.cal .h{height:24px;font-size:12px;color:var(--sub);padding:0}
+.cal .d::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin:1px auto}
+.cal .sel{background:var(--acc);color:#fff}.cal .sel::after{background:#fff}
+.f{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;margin-top:4px}
+.set{display:grid;grid-template-columns:24px 1fr 1fr;gap:10px;align-items:center;padding:7px 0}
+.st{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;height:44px;padding:0 12px}.st i{font-style:normal;color:var(--acc);font-size:20px}
+.btn{text-align:center;border-radius:12px;padding:13px;font-weight:700;background:var(--acc);color:#fff}.btn.l{background:var(--soft);color:var(--acc)}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.sp{margin-top:auto;margin-bottom:22px}
+</style></head><body>
+<h1>fit-balance 画面イメージ（v1.0）</h1><p class="lead">配置を確認するための絵です。ボタンは動きません。数値は基本設計書の計算例と同じです。</p>
+<div class="row">
+<figure><figcaption>S-01 ホーム</figcaption><div class="ph"><div class="top"><b>1月15日（金）</b></div><div class="main">
+<div class="card"><div class="s">今日の収支（見込み）</div><div class="big n">+344 <small>kcal</small></div><div>目標より44kcal多い</div>
+<div class="r li" style="margin-top:8px"><span>食べた</span><b class="n">2,500</b></div><div class="r li"><span>基礎的な消費</span><b class="n">−1,989</b></div><div class="r li"><span>運動による消費</span><b class="n">−167</b></div></div>
+<div class="card"><div class="r"><span>たんぱく質</span><span class="n">130 / 140g</span></div><div class="bar"><i style="width:93%"></i></div><div class="r"><span>脂質</span><span class="n">68 / 68g</span></div><div class="bar"><i style="width:100%"></i></div><div class="r"><span>炭水化物</span><span class="n">342 / 320g</span></div><div class="bar" style="margin-bottom:0"><i style="width:100%"></i></div></div>
+<div class="card"><b>今日の記録</b><div class="r li"><span>食事 3件</span><span class="n">2,500kcal</span></div><div class="r li"><span>筋トレ 2種目</span><span class="n">64kcal</span></div><div class="r li"><span>歩く 30分</span><span class="n">103kcal</span></div></div>
+</div><div class="nav"><span class="on">ホーム</span><span>カレンダー</span><span>＋記録</span><span>設定</span></div></div></figure>
+<figure><figcaption>S-02 カレンダー</figcaption><div class="ph"><div class="top"><span>‹</span><b>2027年1月</b><span>›</span></div><div class="main">
+<div class="card"><div class="cal" id="cal"></div></div>
+<div class="card"><div class="r"><b>1月15日（金）</b><b class="n" style="color:var(--acc)">+344kcal</b></div>
+<div class="li"><b>ベンチプレス</b><div class="n">60kg　10回×3セット</div><div class="s">メモ：最後のセットは少しきつい</div></div>
+<div class="li"><b>スクワット</b><div class="n">80kg　8回×3セット</div></div>
+<div class="li"><b>歩く（ふつう）</b><div class="n">30分</div></div></div>
+</div><div class="nav"><span>ホーム</span><span class="on">カレンダー</span><span>＋記録</span><span>設定</span></div></div></figure>
+<figure><figcaption>S-03 筋トレ入力</figcaption><div class="ph"><div class="top"><span>戻る</span><b>筋トレを記録</b><span style="visibility:hidden">戻る</span></div><div class="main">
+<div class="card"><div class="s">種目</div><div class="f r"><b>ベンチプレス</b><span class="s">変更</span></div><div class="s" style="margin-top:8px">前回 1月11日：57.5kg　10回×3セット</div></div>
+<div class="card"><div class="set s"><span></span><span>重量（kg）</span><span>回数</span></div>
+<div class="set n"><b>1</b><div class="st"><i>−</i>60<i>＋</i></div><div class="st"><i>−</i>10<i>＋</i></div></div><div class="set n"><b>2</b><div class="st"><i>−</i>60<i>＋</i></div><div class="st"><i>−</i>10<i>＋</i></div></div><div class="set n"><b>3</b><div class="st"><i>−</i>60<i>＋</i></div><div class="st"><i>−</i>10<i>＋</i></div></div>
+<div class="btn l" style="margin-top:8px">セットを追加</div></div>
+<div class="card"><div class="s">メモ</div><div class="f">最後のセットは少しきつい</div></div>
+<div class="r" style="padding:0 4px"><span>消費カロリー（推定）</span><b class="n">25kcal</b></div>
+<div class="btn sp">保存する</div></div></div></figure>
+<figure><figcaption>S-05 食事入力</figcaption><div class="ph"><div class="top"><span>戻る</span><b>食事を記録</b><span style="visibility:hidden">戻る</span></div><div class="main">
+<div class="card"><div class="s">料理名</div><div class="f">鶏むね肉の定食</div><div class="s" style="margin-top:12px">カロリー</div><div class="f r n"><b>650</b><span class="s">kcal</span></div></div>
+<div class="card"><div class="s">PFC（分からなければ空欄でも保存できます）</div><div class="g3 n" style="margin-top:8px"><div><div class="s">たんぱく質</div><div class="f r">40<span class="s">g</span></div></div><div><div class="s">脂質</div><div class="f r">14<span class="s">g</span></div></div><div><div class="s">炭水化物</div><div class="f r">91<span class="s">g</span></div></div></div></div>
+<div class="card"><div class="s">保存すると、今日の合計は</div><div class="r"><b class="n" style="font-size:22px">2,500kcal</b><span class="s n">目標 2,456kcal</span></div></div>
+<div class="btn sp">保存する</div></div></div></figure>
+</div>
+<script>
+const c=document.getElementById('cal'),t=[2,4,6,8,11,13,15];
+'日月火水木金土'.split('').forEach(x=>c.insertAdjacentHTML('beforeend',`<div class="h">${x}</div>`));
+for(let i=0;i<new Date(2027,0,1).getDay();i++)c.insertAdjacentHTML('beforeend','<div></div>');
+for(let d=1;d<=31;d++)c.insertAdjacentHTML('beforeend',`<div class="n ${t.includes(d)?'d':''} ${d===15?'sel':''}">${d}</div>`);
+</script></body></html>
