@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import BodyInfo, { type Body } from '../components/BodyInfo.tsx'
+import MyExercises from '../components/MyExercises.tsx'
 import { today } from '../today.ts'
 
 type BodyLog = { date: string; weightKg: number }
@@ -8,6 +10,7 @@ type Props = {
 }
 
 function Settings({ userId }: Props) {
+  const [body, setBody] = useState<Body | null>(null)
   const [bodyLogs, setBodyLogs] = useState<BodyLog[]>([])
   const [date, setDate] = useState(today())
   const [weight, setWeight] = useState('')
@@ -21,6 +24,7 @@ function Settings({ userId }: Props) {
     fetch(`/api/users/${userId}/profile`)
       .then((res) => res.json())
       .then((data) => {
+        setBody(data.body)
         setBodyLogs(data.bodyLogs)
         setKcalAdjust(String(data.settings.kcalAdjust))
         setProteinPerKg(String(data.settings.proteinPerKg))
@@ -31,11 +35,11 @@ function Settings({ userId }: Props) {
 
   useEffect(load, [load])
 
-  const send = async (url: string, method: string, body?: object) => {
+  const send = async (url: string, method: string, data?: object) => {
     const res = await fetch(`/api/users/${userId}${url}`, {
       method,
       headers: { 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
+      body: data && JSON.stringify(data),
     }).catch(() => null)
     setMessage(res?.ok ? '保存しました。' : '保存できませんでした。値を確認してください。')
     return res?.ok ?? false
@@ -135,6 +139,9 @@ function Settings({ userId }: Props) {
           目標を保存
         </button>
       </section>
+
+      {body && <BodyInfo userId={userId} body={body} />}
+      <MyExercises userId={userId} />
     </main>
   )
 }

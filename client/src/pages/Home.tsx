@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import ActivityList, { type ActivityRecord } from '../components/ActivityList.tsx'
 import MealList, { type MealRecord } from '../components/MealList.tsx'
 import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
+import type { Form } from '../form.ts'
 import { today } from '../today.ts'
-
-
 
 type Day = {
   name: string
@@ -14,6 +14,7 @@ type Day = {
   burnKcal: number
   exerciseTotal: number
   workouts: WorkoutRecord[]
+  activities: ActivityRecord[]
   meals: MealRecord[]
   intakeKcal: number
   balanceKcal: number | null
@@ -23,13 +24,12 @@ type Day = {
 type Props = {
   userId: number
   onBack: () => void
-  onAddWorkout: () => void
-  onAddMeal: () => void
+  onOpen: (form: Form) => void
 }
 
 const format = (value: number) => Math.round(value).toLocaleString()
 
-function Home({ userId, onBack, onAddWorkout, onAddMeal }: Props) { 
+function Home({ userId, onBack, onOpen }: Props) {
   const [day, setDay] = useState<Day | null>(null)
 
   const load = useCallback(() => {
@@ -41,7 +41,7 @@ function Home({ userId, onBack, onAddWorkout, onAddMeal }: Props) {
   useEffect(load, [load])
 
   if (!day) return <p className="page">読み込み中…</p>
-  
+
   const left = Math.round(day.target.kcal - day.intakeKcal)
 
   return (
@@ -54,7 +54,7 @@ function Home({ userId, onBack, onAddWorkout, onAddMeal }: Props) {
         {day.age}歳 / {day.heightCm}cm / {day.weightKg}kg
       </p>
 
-            <section className="card">
+      <section className="card">
         <h2>今日のカロリー収支（見込み）</h2>
         {day.balanceKcal === null ? (
           <p>食事が未記録です。</p>
@@ -75,7 +75,6 @@ function Home({ userId, onBack, onAddWorkout, onAddMeal }: Props) {
           </>
         )}
       </section>
-
 
       <section className="card">
         <h2>今日の目標カロリー</h2>
@@ -106,20 +105,42 @@ function Home({ userId, onBack, onAddWorkout, onAddMeal }: Props) {
         <p className="note">数値は計算で出した推定値です。</p>
       </section>
 
-            <section className="card">
+      <section className="card">
         <h2>今日の食事</h2>
-        <MealList userId={userId} meals={day.meals} onChange={load} />
-        <button className="primary" onClick={onAddMeal}>
+        <MealList
+          userId={userId}
+          meals={day.meals}
+          onChange={load}
+          onEdit={(record) => onOpen({ type: 'meal', record })}
+        />
+        <button className="primary" onClick={() => onOpen({ type: 'meal' })}>
           ＋ 食事を記録
         </button>
       </section>
 
-
       <section className="card">
         <h2>今日の筋トレ</h2>
-                <WorkoutList userId={userId} workouts={day.workouts} onChange={load} />
-        <button className="primary" onClick={onAddWorkout}>
+        <WorkoutList
+          userId={userId}
+          workouts={day.workouts}
+          onChange={load}
+          onEdit={(record) => onOpen({ type: 'workout', record })}
+        />
+        <button className="primary" onClick={() => onOpen({ type: 'workout' })}>
           ＋ 筋トレを記録
+        </button>
+      </section>
+
+      <section className="card">
+        <h2>今日の運動</h2>
+        <ActivityList
+          userId={userId}
+          activities={day.activities}
+          onChange={load}
+          onEdit={(record) => onOpen({ type: 'activity', record })}
+        />
+        <button className="primary" onClick={() => onOpen({ type: 'activity' })}>
+          ＋ 運動を記録
         </button>
       </section>
     </main>

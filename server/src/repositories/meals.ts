@@ -31,3 +31,13 @@ export function deleteMeal(userId: number, id: number): boolean {
     .run(id, userId)
   return result.changes > 0
 }
+
+export function updateMeal(userId: number, id: number, meal: MealInput): boolean {
+  const result = db
+    .prepare(
+      `UPDATE meals SET name = ?, kcal = ?, protein_g = ?, fat_g = ?, carbs_g = ?
+       WHERE id = ? AND user_id = ?`,
+    )
+    .run(meal.name, meal.kcal, meal.protein, meal.fat, meal.carbs, id, userId)
+  return result.changes > 0
+}

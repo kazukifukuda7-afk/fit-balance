@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useState } from 'react'
+import ActivityList, { type ActivityRecord } from '../components/ActivityList.tsx'
 import MealList, { type MealRecord } from '../components/MealList.tsx'
 import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
+import type { Form } from '../form.ts'
 import { today } from '../today.ts'
 
 type Props = {
   userId: number
   date: string
   onSelect: (date: string) => void
-  onAddWorkout: () => void
-onAddMeal: () => void
+  onOpen: (form: Form) => void
 }
 
 const weekdays = ['日', '月', '火', '水', '木', '金', '土']
 const pad = (value: number) => String(value).padStart(2, '0')
 
-function Calendar({ userId, date, onSelect, onAddWorkout, onAddMeal }: Props) {
+function Calendar({ userId, date, onSelect, onOpen }: Props) {
   const [month, setMonth] = useState(date.slice(0, 7))
   const [markedDates, setMarkedDates] = useState<string[]>([])
   const [workouts, setWorkouts] = useState<WorkoutRecord[]>([])
+  const [activities, setActivities] = useState<ActivityRecord[]>([])
   const [meals, setMeals] = useState<MealRecord[]>([])
 
   const [year, monthNumber] = month.split('-').map(Number)
@@ -36,8 +38,9 @@ function Calendar({ userId, date, onSelect, onAddWorkout, onAddMeal }: Props) {
       .then((data) => setMarkedDates(data))
     fetch(`/api/users/${userId}/days/${date}`)
       .then((res) => res.json())
-            .then((data) => {
+      .then((data) => {
         setWorkouts(data.workouts)
+        setActivities(data.activities)
         setMeals(data.meals)
       })
   }, [userId, month, date])
@@ -84,16 +87,39 @@ function Calendar({ userId, date, onSelect, onAddWorkout, onAddMeal }: Props) {
 
       <section className="card">
         <h2>{date} の筋トレ</h2>
-        <WorkoutList userId={userId} workouts={workouts} onChange={load} />
-        <button className="primary" onClick={onAddWorkout}>
+        <WorkoutList
+          userId={userId}
+          workouts={workouts}
+          onChange={load}
+          onEdit={(record) => onOpen({ type: 'workout', record })}
+        />
+        <button className="primary" onClick={() => onOpen({ type: 'workout' })}>
           ＋ この日の筋トレを記録
         </button>
       </section>
-      
+
+      <section className="card">
+        <h2>{date} の運動</h2>
+        <ActivityList
+          userId={userId}
+          activities={activities}
+          onChange={load}
+          onEdit={(record) => onOpen({ type: 'activity', record })}
+        />
+        <button className="primary" onClick={() => onOpen({ type: 'activity' })}>
+          ＋ この日の運動を記録
+        </button>
+      </section>
+
       <section className="card">
         <h2>{date} の食事</h2>
-        <MealList userId={userId} meals={meals} onChange={load} />
-        <button className="primary" onClick={onAddMeal}>
+        <MealList
+          userId={userId}
+          meals={meals}
+          onChange={load}
+          onEdit={(record) => onOpen({ type: 'meal', record })}
+        />
+        <button className="primary" onClick={() => onOpen({ type: 'meal' })}>
           ＋ この日の食事を記録
         </button>
       </section>

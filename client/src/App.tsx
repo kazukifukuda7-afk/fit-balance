@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { Form } from './form.ts'
+import Activity from './pages/Activity.tsx'
 import Calendar from './pages/Calendar.tsx'
 import Home from './pages/Home.tsx'
 import Meal from './pages/Meal.tsx'
@@ -11,40 +13,41 @@ function App() {
   const [userId, setUserId] = useState<number | null>(null)
   const [page, setPage] = useState<'home' | 'calendar' | 'settings'>('home')
   const [date, setDate] = useState(today())
-  const [adding, setAdding] = useState<'workout' | 'meal' | null>(null)
+  const [form, setForm] = useState<Form | null>(null)
 
   if (userId === null) {
     return <People onSelect={setUserId} />
   }
 
-  const recordDate = page === 'calendar' ? date : today()
-  const close = () => setAdding(null)
-
-  if (adding === 'workout') {
-    return <Workout userId={userId} date={recordDate} onDone={close} />
+  const formProps = {
+    userId,
+    date: page === 'calendar' ? date : today(),
+    onDone: () => setForm(null),
   }
 
-  if (adding === 'meal') {
-    return <Meal userId={userId} date={recordDate} onDone={close} />
+  if (form?.type === 'workout') {
+    return <Workout {...formProps} record={form.record} />
+  }
+
+  if (form?.type === 'meal') {
+    return <Meal {...formProps} record={form.record} />
+  }
+
+  if (form?.type === 'activity') {
+    return <Activity {...formProps} record={form.record} />
   }
 
   return (
     <>
       {page === 'home' && (
-        <Home
-          userId={userId}
-          onBack={() => setUserId(null)}
-          onAddWorkout={() => setAdding('workout')}
-          onAddMeal={() => setAdding('meal')}
-        />
+        <Home userId={userId} onBack={() => setUserId(null)} onOpen={setForm} />
       )}
       {page === 'calendar' && (
         <Calendar
           userId={userId}
           date={date}
           onSelect={setDate}
-          onAddWorkout={() => setAdding('workout')}
-          onAddMeal={() => setAdding('meal')}
+          onOpen={setForm}
         />
       )}
       {page === 'settings' && <Settings userId={userId} />}

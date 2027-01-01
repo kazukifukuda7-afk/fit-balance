@@ -1,13 +1,17 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { db } from '../db.ts'
+import { ageOn } from '../domain/calc.ts'
 import {
   deleteBodyLog,
+  getBody,
   getSettings,
   listBodyLogs,
+  saveBody,
   saveBodyLog,
   saveSettings,
 } from '../repositories/profile.ts'
+import { recordDate, today } from '../today.ts'
 
 const settingsInput = z.object({
   restSeconds: z.number().int().min(0).max(900),
@@ -16,8 +20,17 @@ const settingsInput = z.object({
   fatRatio: z.number().min(0).max(1),
 })
 
+// 計算式が大人向けなので、18歳以上だけにする
+const bodyInput = z.object({
+  sex: z.enum(['male', 'female']),
+  birthDate: z.iso
+    .date()
+    .refine((date) => date >= '1900-01-01' && ageOn(date, today()) >= 18),
+  heightCm: z.number().min(100).max(250),
+})
+
 const bodyLogInput = z.object({
-  date: z.iso.date(),
+  date: recordDate,
   weightKg: z.number().min(20).max(300),
 })
 
@@ -32,7 +45,11 @@ profileRoutes.param('userId', (req, res, next, userId) => {
 
 profileRoutes.get('/users/:userId/profile', (req, res) => {
   const userId = Number(req.params.userId)
-  res.json({ settings: getSettings(userId), bodyLogs: listBodyLogs(userId) })
+  res.json({
+    body: getBody(userId),
+    settings: getSettings(userId),
+    bodyLogs: listBodyLogs(userId),
+  })
 })
 
 profileRoutes.put('/users/:userId/profile', (req, res) => {
@@ -42,6 +59,16 @@ profileRoutes.put('/users/:userId/profile', (req, res) => {
     return
   }
   saveSettings(Number(req.params.userId), input.data)
+  res.json({ message: '保存しました' })
+})
+
+profileRoutes.put('/users/:userId/body', (req, res) => {
+  const input = bodyInput.safeParse(req.body)
+  if (!input.success) {
+    res.status(400).json({ message: '入力した値を確認してください' })
+    return
+  }
+  saveBody(Number(req.params.userId), input.data)
   res.json({ message: '保存しました' })
 })
 

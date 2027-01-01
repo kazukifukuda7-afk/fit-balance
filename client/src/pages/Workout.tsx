@@ -1,40 +1,47 @@
 import { useEffect, useState } from 'react'
+import type { WorkoutRecord } from '../components/WorkoutList.tsx'
+import { bodyParts, type Exercise } from '../exercise.ts'
 
-
-type Exercise = { id: number; name: string; bodyPart: string }
 type WorkoutSet = { weightKg: number; reps: number }
 
 type Props = {
   userId: number
   date: string
   onDone: () => void
+  record?: WorkoutRecord
 }
 
-const bodyParts = ['胸', '背中', '脚', '肩', '腕', '腹']
-
-function Workout({ userId, date, onDone }: Props) {
+function Workout({ userId, date, onDone, record }: Props) {
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [bodyPart, setBodyPart] = useState('胸')
-  const [exerciseId, setExerciseId] = useState<number | null>(null)
-  const [sets, setSets] = useState<WorkoutSet[]>([{ weightKg: 20, reps: 10 }])
+  const [exerciseId, setExerciseId] = useState<number | null>(record?.exerciseId ?? null)
+  const [sets, setSets] = useState<WorkoutSet[]>(
+    record?.sets ?? [{ weightKg: 20, reps: 10 }],
+  )
+  const [memo, setMemo] = useState(record?.memo ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-    const [kcal, setKcal] = useState<number | null>(null)
+  const [kcal, setKcal] = useState<number | null>(null)
 
   useEffect(() => {
-    fetch('/api/exercises')
+    fetch(`/api/users/${userId}/exercises`)
       .then((res) => res.json())
-      .then((data) => setExercises(data))
-  }, [])
+      .then((data: Exercise[]) => {
+        setExercises(data)
+        // 修正のときは、その種目の部位を開いておく
+        const current = data.find((e) => e.id === record?.exerciseId)
+        if (current) setBodyPart(current.bodyPart)
+      })
+  }, [userId, record])
 
-    // 種目やセットが変わるたびに、サーバーで計算し直す
+  // 種目やセットが変わるたびに、サーバーで計算し直す
   useEffect(() => {
     if (exerciseId === null) return
     let latest = true
     fetch(`/api/users/${userId}/workouts/preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ exerciseId, date, sets}),
+      body: JSON.stringify({ exerciseId, date, sets }),
     })
       .then((res) => (res.ok ? res.json() : null))
       .catch(() => null)
@@ -53,10 +60,11 @@ function Workout({ userId, date, onDone }: Props) {
   const save = async () => {
     setSaving(true)
     setError('')
-    const res = await fetch(`/api/users/${userId}/workouts`, {
-      method: 'POST',
+    const url = `/api/users/${userId}/workouts`
+    const res = await fetch(record ? `${url}/${record.id}` : url, {
+      method: record ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ exerciseId, date, sets }),
+      body: JSON.stringify({ exerciseId, date, sets, memo }),
     }).catch(() => null)
     setSaving(false)
 
@@ -72,8 +80,8 @@ function Workout({ userId, date, onDone }: Props) {
       <button className="back" onClick={onDone}>
         ← 戻る
       </button>
-      <h1>筋トレを記録</h1>
-            <p className="note">{date}</p>
+      <h1>筋トレを{record ? '修正' : '記録'}</h1>
+      <p className="note">{date}</p>
 
       <section className="card">
         <h2>1. 種目を選ぶ</h2>
@@ -91,6 +99,8 @@ function Workout({ userId, date, onDone }: Props) {
         <div className="chips">
           {exercises
             .filter((exercise) => exercise.bodyPart === bodyPart)
+            // 隠した種目は、その種目の記録を修正するときだけ出す
+            .filter((e) => !e.archived || e.id === record?.exerciseId)
             .map((exercise) => (
               <button
                 key={exercise.id}
@@ -101,6 +111,7 @@ function Workout({ userId, date, onDone }: Props) {
               </button>
             ))}
         </div>
+        <p className="note">一覧にない種目は、「設定」で追加できます。</p>
       </section>
 
       <section className="card">
@@ -151,12 +162,24 @@ function Workout({ userId, date, onDone }: Props) {
         </div>
       </section>
 
-            <section className="card">
+      <section className="card">
         <h2>3. 消費カロリー（推定）</h2>
         <p className="big">
           {kcal === null ? '—' : Math.round(kcal)} <small>kcal</small>
         </p>
         <p className="note">種目、回数、セット数、体重から計算しています。</p>
+      </section>
+
+      <section className="card">
+        <label className="field">
+          メモ（なくてもよい）
+          <input
+            value={memo}
+            maxLength={200}
+            placeholder="例：次は重量を上げる"
+            onChange={(e) => setMemo(e.target.value)}
+          />
+        </label>
       </section>
 
       {error && <p role="alert">{error}</p>}

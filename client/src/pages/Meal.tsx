@@ -1,20 +1,23 @@
 import { useState } from 'react'
+import type { MealRecord } from '../components/MealList.tsx'
 
 type Props = {
   userId: number
   date: string
   onDone: () => void
+  record?: MealRecord
 }
 
 // 空欄は0ではなく「未入力（null）」にする
 const toNumber = (text: string) => (text === '' ? null : Number(text))
+const toText = (value?: number | null) => String(value ?? '')
 
-function Meal({ userId, date, onDone }: Props) {
-  const [name, setName] = useState('')
-  const [kcal, setKcal] = useState('')
-  const [protein, setProtein] = useState('')
-  const [fat, setFat] = useState('')
-  const [carbs, setCarbs] = useState('')
+function Meal({ userId, date, onDone, record }: Props) {
+  const [name, setName] = useState(record?.name ?? '')
+  const [kcal, setKcal] = useState(toText(record?.kcal))
+  const [protein, setProtein] = useState(toText(record?.protein))
+  const [fat, setFat] = useState(toText(record?.fat))
+  const [carbs, setCarbs] = useState(toText(record?.carbs))
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -27,8 +30,9 @@ function Meal({ userId, date, onDone }: Props) {
   const save = async () => {
     setSaving(true)
     setError('')
-    const res = await fetch(`/api/users/${userId}/meals`, {
-      method: 'POST',
+    const url = `/api/users/${userId}/meals`
+    const res = await fetch(record ? `${url}/${record.id}` : url, {
+      method: record ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         date,
@@ -59,7 +63,7 @@ function Meal({ userId, date, onDone }: Props) {
       <button className="back" onClick={onDone}>
         ← 戻る
       </button>
-      <h1>食事を記録</h1>
+      <h1>食事を{record ? '修正' : '記録'}</h1>
       <p className="note">{date}</p>
 
       <section className="card">
