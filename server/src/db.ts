@@ -37,4 +37,15 @@ db.exec(`
     reps       INTEGER NOT NULL CHECK (reps BETWEEN 1 AND 999),
     PRIMARY KEY (workout_id, set_no)
   );
+  
+  CREATE TABLE IF NOT EXISTS meals (
+    id        INTEGER PRIMARY KEY,
+    user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    eaten_on  TEXT NOT NULL,
+    name      TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 50),
+    kcal      INTEGER NOT NULL CHECK (kcal BETWEEN 0 AND 10000),
+    protein_g REAL CHECK (protein_g BETWEEN 0 AND 1000),
+    fat_g     REAL CHECK (fat_g BETWEEN 0 AND 1000),
+    carbs_g   REAL CHECK (carbs_g BETWEEN 0 AND 1000)
+  );
 `)

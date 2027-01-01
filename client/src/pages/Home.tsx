@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import MealList, { type MealRecord } from '../components/MealList.tsx'
 import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
 import { today } from '../today.ts'
 
@@ -13,6 +14,9 @@ type Day = {
   burnKcal: number
   exerciseTotal: number
   workouts: WorkoutRecord[]
+  meals: MealRecord[]
+  intakeKcal: number
+  balanceKcal: number | null
   target: { kcal: number; protein: number; fat: number; carbs: number }
 }
 
@@ -20,11 +24,12 @@ type Props = {
   userId: number
   onBack: () => void
   onAddWorkout: () => void
+  onAddMeal: () => void
 }
 
 const format = (value: number) => Math.round(value).toLocaleString()
 
-function Home({ userId, onBack, onAddWorkout }: Props) {
+function Home({ userId, onBack, onAddWorkout, onAddMeal }: Props) { 
   const [day, setDay] = useState<Day | null>(null)
 
   const load = useCallback(() => {
@@ -36,6 +41,8 @@ function Home({ userId, onBack, onAddWorkout }: Props) {
   useEffect(load, [load])
 
   if (!day) return <p className="page">読み込み中…</p>
+  
+  const left = Math.round(day.target.kcal - day.intakeKcal)
 
   return (
     <main className="page">
@@ -46,6 +53,29 @@ function Home({ userId, onBack, onAddWorkout }: Props) {
       <p className="note">
         {day.age}歳 / {day.heightCm}cm / {day.weightKg}kg
       </p>
+
+            <section className="card">
+        <h2>今日のカロリー収支（見込み）</h2>
+        {day.balanceKcal === null ? (
+          <p>食事が未記録です。</p>
+        ) : (
+          <>
+            <p className="big">
+              {day.balanceKcal > 0 && '+'}
+              {format(day.balanceKcal)} <small>kcal</small>
+            </p>
+            <p className="note">
+              食べた {format(day.intakeKcal)} − 使った {format(day.burnKcal)}
+            </p>
+            <p>
+              {left >= 0
+                ? `目標まで、あと${left.toLocaleString()}kcal`
+                : `目標より${(-left).toLocaleString()}kcal多い`}
+            </p>
+          </>
+        )}
+      </section>
+
 
       <section className="card">
         <h2>今日の目標カロリー</h2>
@@ -75,6 +105,15 @@ function Home({ userId, onBack, onAddWorkout }: Props) {
         <p>1日の消費：{format(day.burnKcal)} kcal</p>
         <p className="note">数値は計算で出した推定値です。</p>
       </section>
+
+            <section className="card">
+        <h2>今日の食事</h2>
+        <MealList userId={userId} meals={day.meals} onChange={load} />
+        <button className="primary" onClick={onAddMeal}>
+          ＋ 食事を記録
+        </button>
+      </section>
+
 
       <section className="card">
         <h2>今日の筋トレ</h2>
