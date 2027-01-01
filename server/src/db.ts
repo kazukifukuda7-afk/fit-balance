@@ -48,4 +48,19 @@ db.exec(`
     fat_g     REAL CHECK (fat_g BETWEEN 0 AND 1000),
     carbs_g   REAL CHECK (carbs_g BETWEEN 0 AND 1000)
   );
+  
+  CREATE TABLE IF NOT EXISTS settings (
+    user_id        INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    rest_seconds   INTEGER NOT NULL CHECK (rest_seconds BETWEEN 0 AND 900),
+    kcal_adjust    INTEGER NOT NULL CHECK (kcal_adjust BETWEEN -1000 AND 1000),
+    protein_per_kg REAL NOT NULL CHECK (protein_per_kg BETWEEN 0 AND 5),
+    fat_ratio      REAL NOT NULL CHECK (fat_ratio BETWEEN 0 AND 1)
+  );
+
+  CREATE TABLE IF NOT EXISTS body_logs (
+    user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    logged_on TEXT NOT NULL,
+    weight_kg REAL NOT NULL CHECK (weight_kg BETWEEN 20 AND 300),
+    PRIMARY KEY (user_id, logged_on)
+  );
 `)
