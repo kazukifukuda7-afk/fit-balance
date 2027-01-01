@@ -7,6 +7,7 @@ export type Workout = {
   name: string
   mets: number
   restSeconds: number
+  memo: string
   sets: WorkoutSet[]
 }
 
@@ -19,7 +20,7 @@ export function listExercises() {
 export function listWorkouts(userId: number, date: string): Workout[] {
   const rows = db
     .prepare(
-      `SELECT w.id, e.name, w.mets, w.rest_seconds AS restSeconds
+      `SELECT w.id, e.name, w.mets, w.rest_seconds AS restSeconds, w.memo
        FROM workouts w JOIN exercises e ON e.id = w.exercise_id
        WHERE w.user_id = ? AND w.performed_on = ? ORDER BY w.id`,
     )
@@ -37,16 +38,17 @@ export function addWorkout(
   exercise: Exercise,
   restSeconds: number,
   sets: WorkoutSet[],
+  memo: string,
 ) {
   // 途中で失敗したら、全部なかったことにする
   db.exec('BEGIN')
   try {
     const { lastInsertRowid } = db
       .prepare(
-        `INSERT INTO workouts (user_id, exercise_id, performed_on, mets, rest_seconds)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO workouts (user_id, exercise_id, performed_on, mets, rest_seconds, memo)
+         VALUES (?, ?, ?, ?, ?, ?)`,
       )
-      .run(userId, exercise.id, date, exercise.mets, restSeconds)
+      .run(userId, exercise.id, date, exercise.mets, restSeconds, memo)
     const insertSet = db.prepare(
       'INSERT INTO workout_sets (workout_id, set_no, weight_kg, reps) VALUES (?, ?, ?, ?)',
     )
@@ -66,13 +68,16 @@ export function deleteWorkout(userId: number, id: number): boolean {
 }
 
 
-// その月に筋トレをした日の一覧。monthは「2027-01」の形
+// その月に筋トレか運動をした日の一覧。monthは「2027-01」の形
 export function listWorkoutDates(userId: number, month: string): string[] {
   const rows = db
     .prepare(
-      `SELECT DISTINCT performed_on AS date FROM workouts
-       WHERE user_id = ? AND performed_on LIKE ? ORDER BY performed_on`,
+      `SELECT performed_on AS date FROM workouts
+       WHERE user_id = ? AND performed_on LIKE ?
+       UNION
+       SELECT performed_on AS date FROM activities
+       WHERE user_id = ? AND performed_on LIKE ?`,
     )
-    .all(userId, `${month}-%`) as { date: string }[]
+    .all(userId, `${month}-%`, userId, `${month}-%`) as { date: string }[]
   return rows.map((row) => row.date)
 }

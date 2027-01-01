@@ -61,6 +61,23 @@ db.exec(`
     user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     logged_on TEXT NOT NULL,
     weight_kg REAL NOT NULL CHECK (weight_kg BETWEEN 20 AND 300),
-    PRIMARY KEY (user_id, logged_on)
+        PRIMARY KEY (user_id, logged_on)
+  );
+
+  CREATE TABLE IF NOT EXISTS activities (
+    id           INTEGER PRIMARY KEY,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    performed_on TEXT NOT NULL,
+    kind         TEXT NOT NULL,
+    minutes      INTEGER NOT NULL CHECK (minutes BETWEEN 1 AND 1440),
+    mets         REAL NOT NULL
   );
 `)
+
+// 前に作ったworkoutsの表に、メモの列がなければ足す
+const memoColumn = db
+  .prepare("SELECT name FROM pragma_table_info('workouts') WHERE name = 'memo'")
+  .get()
+if (!memoColumn) {
+  db.exec("ALTER TABLE workouts ADD COLUMN memo TEXT NOT NULL DEFAULT ''")
+}

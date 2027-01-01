@@ -13,6 +13,7 @@ import {
 const workoutInput = z.object({
   exerciseId: z.number().int(),
   date: z.iso.date(),
+    memo: z.string().trim().max(200).default(''),
   sets: z
     .array(
       z.object({
@@ -55,7 +56,8 @@ workoutRoutes.post('/users/:userId/workouts', (req, res) => {
   }
 
     const { restSeconds } = getSettings(userId)
-  addWorkout(userId, input.data.date, exercise, restSeconds, input.data.sets)
+  const { date, sets, memo } = input.data
+  addWorkout(userId, date, exercise, restSeconds, sets, memo)
   res.status(201).json({ message: '保存しました' })
 })
 

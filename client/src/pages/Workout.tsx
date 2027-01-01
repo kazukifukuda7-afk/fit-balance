@@ -17,6 +17,7 @@ function Workout({ userId, date, onDone }: Props) {
   const [bodyPart, setBodyPart] = useState('胸')
   const [exerciseId, setExerciseId] = useState<number | null>(null)
   const [sets, setSets] = useState<WorkoutSet[]>([{ weightKg: 20, reps: 10 }])
+  const [memo, setMemo] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
     const [kcal, setKcal] = useState<number | null>(null)
@@ -56,7 +57,7 @@ function Workout({ userId, date, onDone }: Props) {
     const res = await fetch(`/api/users/${userId}/workouts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ exerciseId, date, sets }),
+      body: JSON.stringify({ exerciseId, date, sets, memo }),
     }).catch(() => null)
     setSaving(false)
 
@@ -157,6 +158,18 @@ function Workout({ userId, date, onDone }: Props) {
           {kcal === null ? '—' : Math.round(kcal)} <small>kcal</small>
         </p>
         <p className="note">種目、回数、セット数、体重から計算しています。</p>
+      </section>
+      
+      <section className="card">
+        <label className="field">
+          メモ（なくてもよい）
+          <input
+            value={memo}
+            maxLength={200}
+            placeholder="例：次は重量を上げる"
+            onChange={(e) => setMemo(e.target.value)}
+          />
+        </label>
       </section>
 
       {error && <p role="alert">{error}</p>}

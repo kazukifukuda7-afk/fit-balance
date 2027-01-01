@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import ActivityList, { type ActivityRecord } from '../components/ActivityList.tsx'
 import MealList, { type MealRecord } from '../components/MealList.tsx'
 import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
 import { today } from '../today.ts'
@@ -14,6 +15,7 @@ type Day = {
   burnKcal: number
   exerciseTotal: number
   workouts: WorkoutRecord[]
+  activities: ActivityRecord[]
   meals: MealRecord[]
   intakeKcal: number
   balanceKcal: number | null
@@ -25,11 +27,12 @@ type Props = {
   onBack: () => void
   onAddWorkout: () => void
   onAddMeal: () => void
+  onAddActivity: () => void
 }
 
 const format = (value: number) => Math.round(value).toLocaleString()
 
-function Home({ userId, onBack, onAddWorkout, onAddMeal }: Props) { 
+function Home({ userId, onBack, onAddWorkout, onAddMeal, onAddActivity }: Props) {
   const [day, setDay] = useState<Day | null>(null)
 
   const load = useCallback(() => {
@@ -120,6 +123,14 @@ function Home({ userId, onBack, onAddWorkout, onAddMeal }: Props) {
                 <WorkoutList userId={userId} workouts={day.workouts} onChange={load} />
         <button className="primary" onClick={onAddWorkout}>
           ＋ 筋トレを記録
+        </button>
+      </section>
+      
+      <section className="card">
+        <h2>今日の運動</h2>
+        <ActivityList userId={userId} activities={day.activities} onChange={load} />
+        <button className="primary" onClick={onAddActivity}>
+          ＋ 運動を記録
         </button>
       </section>
     </main>

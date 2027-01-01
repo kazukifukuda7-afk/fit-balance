@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Activity from './pages/Activity.tsx'
 import Calendar from './pages/Calendar.tsx'
 import Home from './pages/Home.tsx'
 import Meal from './pages/Meal.tsx'
@@ -11,8 +12,7 @@ function App() {
   const [userId, setUserId] = useState<number | null>(null)
   const [page, setPage] = useState<'home' | 'calendar' | 'settings'>('home')
   const [date, setDate] = useState(today())
-  const [adding, setAdding] = useState<'workout' | 'meal' | null>(null)
-
+  const [adding, setAdding] = useState<'workout' | 'meal' | 'activity' | null>(null)
   if (userId === null) {
     return <People onSelect={setUserId} />
   }
@@ -27,6 +27,10 @@ function App() {
   if (adding === 'meal') {
     return <Meal userId={userId} date={recordDate} onDone={close} />
   }
+  
+  if (adding === 'activity') {
+    return <Activity userId={userId} date={recordDate} onDone={close} />
+  }
 
   return (
     <>
@@ -36,6 +40,7 @@ function App() {
           onBack={() => setUserId(null)}
           onAddWorkout={() => setAdding('workout')}
           onAddMeal={() => setAdding('meal')}
+          onAddActivity={() => setAdding('activity')}
         />
       )}
       {page === 'calendar' && (
@@ -45,6 +50,7 @@ function App() {
           onSelect={setDate}
           onAddWorkout={() => setAdding('workout')}
           onAddMeal={() => setAdding('meal')}
+          onAddActivity={() => setAdding('activity')}
         />
       )}
       {page === 'settings' && <Settings userId={userId} />}

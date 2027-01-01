@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import ActivityList, { type ActivityRecord } from '../components/ActivityList.tsx'
 import MealList, { type MealRecord } from '../components/MealList.tsx'
 import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
 import { today } from '../today.ts'
@@ -8,16 +9,25 @@ type Props = {
   date: string
   onSelect: (date: string) => void
   onAddWorkout: () => void
-onAddMeal: () => void
+  onAddMeal: () => void
+  onAddActivity: () => void
 }
 
 const weekdays = ['日', '月', '火', '水', '木', '金', '土']
 const pad = (value: number) => String(value).padStart(2, '0')
 
-function Calendar({ userId, date, onSelect, onAddWorkout, onAddMeal }: Props) {
+function Calendar({
+  userId,
+  date,
+  onSelect,
+  onAddWorkout,
+  onAddMeal,
+  onAddActivity,
+}: Props) {
   const [month, setMonth] = useState(date.slice(0, 7))
   const [markedDates, setMarkedDates] = useState<string[]>([])
   const [workouts, setWorkouts] = useState<WorkoutRecord[]>([])
+  const [activities, setActivities] = useState<ActivityRecord[]>([])
   const [meals, setMeals] = useState<MealRecord[]>([])
 
   const [year, monthNumber] = month.split('-').map(Number)
@@ -38,6 +48,7 @@ function Calendar({ userId, date, onSelect, onAddWorkout, onAddMeal }: Props) {
       .then((res) => res.json())
             .then((data) => {
         setWorkouts(data.workouts)
+        setActivities(data.activities)
         setMeals(data.meals)
       })
   }, [userId, month, date])
@@ -90,6 +101,14 @@ function Calendar({ userId, date, onSelect, onAddWorkout, onAddMeal }: Props) {
         </button>
       </section>
       
+            <section className="card">
+        <h2>{date} の運動</h2>
+        <ActivityList userId={userId} activities={activities} onChange={load} />
+        <button className="primary" onClick={onAddActivity}>
+          ＋ この日の運動を記録
+        </button>
+      </section>
+
       <section className="card">
         <h2>{date} の食事</h2>
         <MealList userId={userId} meals={meals} onChange={load} />

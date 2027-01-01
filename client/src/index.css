@@ -260,3 +260,9 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: 10px;
 }
+
+.memo {
+  overflow-wrap: anywhere;
+  padding-left: 8px;
+  border-left: 3px solid var(--line);
+}

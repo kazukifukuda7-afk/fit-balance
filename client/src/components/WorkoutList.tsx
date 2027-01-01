@@ -3,6 +3,7 @@ export type WorkoutRecord = {
   name: string
   kcal: number
   summary: string[]
+  memo: string
 }
 
 type Props = {
@@ -29,6 +30,7 @@ function WorkoutList({ userId, workouts, onChange }: Props) {
         {workout.summary.map((line, i) => (
           <p key={i}>{line}</p>
         ))}
+        {workout.memo && <p className="memo">{workout.memo}</p>}
         <p className="note">約{Math.round(workout.kcal)} kcal</p>
       </div>
       <button className="back" onClick={() => remove(workout)}>
