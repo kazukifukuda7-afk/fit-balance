@@ -1,0 +1,47 @@
+name: 確認
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  client:
+    name: 画面
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - name: 書き方
+        run: npm run lint
+      - name: 型とビルド
+        run: npm run build
+
+  server:
+    name: サーバー
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: 型
+        run: npm run typecheck
+      - name: テスト
+        run: npm test

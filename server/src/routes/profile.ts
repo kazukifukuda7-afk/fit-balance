@@ -1,6 +1,5 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { db } from '../db.ts'
 import { ageOn } from '../domain/calc.ts'
 import {
   deleteBodyLog,
@@ -35,13 +34,6 @@ const bodyLogInput = z.object({
 })
 
 export const profileRoutes = Router()
-
-// この下の受付に進む前に、人物がいるか確かめる
-profileRoutes.param('userId', (req, res, next, userId) => {
-  const user = db.prepare('SELECT id FROM users WHERE id = ?').get(Number(userId))
-  if (user) next()
-  else res.status(404).json({ message: '人物が見つかりません' })
-})
 
 profileRoutes.get('/users/:userId/profile', (req, res) => {
   const userId = Number(req.params.userId)
