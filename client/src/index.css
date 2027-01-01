@@ -37,32 +37,6 @@ h2 {
   color: var(--sub);
 }
 
-.people {
-  list-style: none;
-  padding: 0;
-  margin-top: 16px;
-}
-
-.person {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  min-height: 52px;
-  margin-bottom: 8px;
-  padding: 0 16px;
-  font: inherit;
-  color: inherit;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  cursor: pointer;
-}
-
-.person:hover {
-  border-color: var(--accent);
-}
-
 .back {
   min-height: 44px;
   padding: 0;

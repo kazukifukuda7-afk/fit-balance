@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { api } from '../api.ts'
 import ActivityList, { type ActivityRecord } from '../components/ActivityList.tsx'
 import MealList, { type MealRecord } from '../components/MealList.tsx'
 import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
@@ -23,17 +24,17 @@ type Day = {
 
 type Props = {
   userId: number
-  onBack: () => void
+  onLogout: () => void
   onOpen: (form: Form) => void
 }
 
 const format = (value: number) => Math.round(value).toLocaleString()
 
-function Home({ userId, onBack, onOpen }: Props) {
+function Home({ userId, onLogout, onOpen }: Props) {
   const [day, setDay] = useState<Day | null>(null)
 
   const load = useCallback(() => {
-    fetch(`/api/users/${userId}/days/${today()}`)
+    api(`/api/users/${userId}/days/${today()}`)
       .then((res) => res.json())
       .then((data) => setDay(data))
   }, [userId])
@@ -46,8 +47,8 @@ function Home({ userId, onBack, onOpen }: Props) {
 
   return (
     <main className="page">
-      <button className="back" onClick={onBack}>
-        ← 人物を選び直す
+      <button className="back" onClick={onLogout}>
+        ログアウト
       </button>
       <h1>{day.name}</h1>
       <p className="note">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { api } from '../api.ts'
 import BodyInfo, { type Body } from '../components/BodyInfo.tsx'
 import MyExercises from '../components/MyExercises.tsx'
 import { today } from '../today.ts'
@@ -21,7 +22,7 @@ function Settings({ userId }: Props) {
   const [message, setMessage] = useState('')
 
   const load = useCallback(() => {
-    fetch(`/api/users/${userId}/profile`)
+    api(`/api/users/${userId}/profile`)
       .then((res) => res.json())
       .then((data) => {
         setBody(data.body)
@@ -36,7 +37,7 @@ function Settings({ userId }: Props) {
   useEffect(load, [load])
 
   const send = async (url: string, method: string, data?: object) => {
-    const res = await fetch(`/api/users/${userId}${url}`, {
+    const res = await api(`/api/users/${userId}${url}`, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: data && JSON.stringify(data),
@@ -66,8 +67,10 @@ function Settings({ userId }: Props) {
     })
 
   const reset = async () => {
-    if (!window.confirm('20人全員の記録を、最初の状態に戻しますか？')) return
-    const res = await fetch('/api/reset', { method: 'POST' }).catch(() => null)
+    if (!window.confirm('自分の記録を、最初の状態に戻しますか？')) return
+    const res = await api(`/api/users/${userId}/reset`, {
+      method: 'POST',
+    }).catch(() => null)
     if (res?.ok) {
       window.location.reload()
     } else {
@@ -156,7 +159,7 @@ function Settings({ userId }: Props) {
       <section className="card">
         <h2>サンプルのデータ</h2>
         <p className="note">
-          20人全員の記録を、最初の30日分に戻します。自分で入れた記録は消えます。
+          この人の記録を、最初の30日分に戻します。後から入れた記録は消えます。
         </p>
         <button className="primary" onClick={reset}>
           最初の状態に戻す

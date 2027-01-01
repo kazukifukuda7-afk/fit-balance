@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { api } from '../api.ts'
 import { bodyParts, type Exercise } from '../exercise.ts'
 
 type Props = {
@@ -16,7 +17,7 @@ function MyExercises({ userId }: Props) {
   const url = `/api/users/${userId}/exercises`
 
   const load = useCallback(() => {
-    fetch(url)
+    api(url)
       .then((res) => res.json())
       .then((data: Exercise[]) =>
         setExercises(data.filter((e) => e.own && !e.archived)),
@@ -32,7 +33,7 @@ function MyExercises({ userId }: Props) {
   }
 
   const send = async (path: string, method: string, body: object) => {
-    const res = await fetch(url + path, {
+    const res = await api(url + path, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

@@ -1,3 +1,5 @@
+import { api } from '../api.ts'
+
 export type ActivityRecord = {
   id: number
   kind: string
@@ -15,7 +17,7 @@ type Props = {
 function ActivityList({ userId, activities, onChange, onEdit }: Props) {
   const remove = async (activity: ActivityRecord) => {
     if (!window.confirm(`${activity.kind}の記録を消しますか？`)) return
-    await fetch(`/api/users/${userId}/activities/${activity.id}`, {
+    await api(`/api/users/${userId}/activities/${activity.id}`, {
       method: 'DELETE',
     })
     onChange()

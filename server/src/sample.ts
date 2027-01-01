@@ -1,17 +1,46 @@
 import { db } from './db.ts'
 import { ageOn, bmr } from './domain/calc.ts'
+import { hashPassword } from './domain/password.ts'
 import './exercises.ts'
-import { mealMenus, people, workoutMenus } from './sampleData.ts'
+import { getLoginId } from './repositories/accounts.ts'
+import { SAMPLE_PASSWORD, mealMenus, people, workoutMenus } from './sampleData.ts'
 import { daysAgo, today } from './today.ts'
 
 const DAYS = 30
 
-// 全員の記録を消して、20人と30日分の記録を入れ直す
-export function resetSample() {
+// 全員を消して、20人のアカウントと30日分の記録を入れ直す
+export async function resetSample() {
+  const passwordHash = await hashPassword(SAMPLE_PASSWORD)
+  transaction(() => {
+    db.exec('DELETE FROM users') // その人の記録も一緒に消える
+    people.forEach((_, index) => addPerson(index, passwordHash))
+  })
+}
+
+// 1人だけを最初の状態に戻す。ログインしたままにするため、番号は変えない
+export function resetPerson(userId: number): boolean {
+  const index = people.findIndex((p) => p.loginId === getLoginId(userId))
+  if (index === -1) return false
+
+  const person = people[index]
+  transaction(() => {
+    const tables = ['workouts', 'activities', 'meals', 'body_logs', 'settings', 'exercises']
+    for (const table of tables) {
+      db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).run(userId)
+    }
+    db.prepare(
+      'UPDATE users SET sex = ?, birth_date = ?, height_cm = ?, weight_kg = ? WHERE id = ?',
+    ).run(person.sex, person.birthDate, person.height, person.weight, userId)
+    addRecords(userId, index)
+  })
+  return true
+}
+
+// 途中で失敗したら、全部なかったことにする
+function transaction(work: () => void) {
   db.exec('BEGIN')
   try {
-    db.exec('DELETE FROM users') // その人の記録も一緒に消える
-    people.forEach((_, index) => addPerson(index))
+    work()
     db.exec('COMMIT')
   } catch (error) {
     db.exec('ROLLBACK')
@@ -19,8 +48,7 @@ export function resetSample() {
   }
 }
 
-// 乱数は使わない。同じ日に入れ直せば、いつも同じ記録になる
-function addPerson(index: number) {
+function addPerson(index: number, passwordHash: string) {
   const person = people[index]
   const { lastInsertRowid: userId } = db
     .prepare(
@@ -28,6 +56,15 @@ function addPerson(index: number) {
        VALUES (?, ?, ?, ?, ?)`,
     )
     .run(person.name, person.sex, person.birthDate, person.height, person.weight)
+  db.prepare(
+    'INSERT INTO accounts (user_id, login_id, password_hash) VALUES (?, ?, ?)',
+  ).run(userId, person.loginId, passwordHash)
+  addRecords(userId, index)
+}
+
+// 30日分の記録。乱数は使わないので、同じ日に入れ直せばいつも同じになる
+function addRecords(userId: number | bigint, index: number) {
+  const person = people[index]
 
   // 食べる量。計算例の人（基礎代謝1,657.5kcal）を1とする
   const age = ageOn(person.birthDate, today())

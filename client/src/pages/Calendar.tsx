@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { api } from '../api.ts'
 import ActivityList, { type ActivityRecord } from '../components/ActivityList.tsx'
 import MealList, { type MealRecord } from '../components/MealList.tsx'
 import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
@@ -33,10 +34,10 @@ function Calendar({ userId, date, onSelect, onOpen }: Props) {
   }
 
   const load = useCallback(() => {
-    fetch(`/api/users/${userId}/calendar?month=${month}`)
+    api(`/api/users/${userId}/calendar?month=${month}`)
       .then((res) => res.json())
       .then((data) => setMarkedDates(data))
-    fetch(`/api/users/${userId}/days/${date}`)
+    api(`/api/users/${userId}/days/${date}`)
       .then((res) => res.json())
       .then((data) => {
         setWorkouts(data.workouts)
