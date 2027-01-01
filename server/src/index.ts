@@ -7,6 +7,7 @@ import {
   bmr,
   dailyBurn,
   exerciseKcal,
+  groupSets,
   targets,
   workoutHours,
   type Sex,
@@ -52,7 +53,11 @@ app.get('/api/users/:userId/days/:date', (req, res) => {
   const bmrKcal = bmr(user.sex, user.weight_kg, user.height_cm, age)
     const workouts = listWorkouts(user.id, date).map((workout) => {
     const hours = workoutHours(workout.sets.map((set) => set.reps), workout.restSeconds)
-    return { ...workout, kcal: exerciseKcal(workout.mets, user.weight_kg, hours) }
+        return {
+      ...workout,
+      kcal: exerciseKcal(workout.mets, user.weight_kg, hours),
+      summary: groupSets(workout.sets),
+    }
   })
   const exerciseTotal = workouts.reduce((sum, workout) => sum + workout.kcal, 0)
   const burnKcal = dailyBurn(bmrKcal, exerciseTotal)

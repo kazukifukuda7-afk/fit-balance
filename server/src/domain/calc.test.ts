@@ -5,6 +5,7 @@ import {
   bmr,
   dailyBurn,
   exerciseKcal,
+  groupSets,
   targets,
   weightOn,
   workoutHours,
@@ -84,4 +85,23 @@ test('回数を増やすと消費カロリーも増える', () => {
   const fifteen = exerciseKcal(3.5, 70, workoutHours([15, 15, 15], 120))
   expect(ten).toBeCloseTo(24.5)
   expect(fifteen).toBeCloseTo(27.5625)
+})
+
+
+test('セットの表示：続けて同じならまとめる', () => {
+  const sets = [
+    { weightKg: 60, reps: 10 },
+    { weightKg: 60, reps: 10 },
+    { weightKg: 60, reps: 8 },
+  ]
+  expect(groupSets(sets)).toEqual(['60kg 10回×2セット', '60kg 8回×1セット'])
+})
+
+test('セットの表示：間に違う重量があれば分ける', () => {
+  const sets = [
+    { weightKg: 60, reps: 10 },
+    { weightKg: 50, reps: 10 },
+    { weightKg: 60, reps: 10 },
+  ]
+  expect(groupSets(sets)).toHaveLength(3)
 })

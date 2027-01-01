@@ -64,3 +64,15 @@ export function deleteWorkout(userId: number, id: number): boolean {
     .run(id, userId)
   return result.changes > 0
 }
+
+
+// その月に筋トレをした日の一覧。monthは「2027-01」の形
+export function listWorkoutDates(userId: number, month: string): string[] {
+  const rows = db
+    .prepare(
+      `SELECT DISTINCT performed_on AS date FROM workouts
+       WHERE user_id = ? AND performed_on LIKE ? ORDER BY performed_on`,
+    )
+    .all(userId, `${month}-%`) as { date: string }[]
+  return rows.map((row) => row.date)
+}

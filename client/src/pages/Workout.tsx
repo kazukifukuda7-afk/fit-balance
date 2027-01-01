@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
-import { today } from '../today.ts'
+
 
 type Exercise = { id: number; name: string; bodyPart: string }
 type WorkoutSet = { weightKg: number; reps: number }
 
 type Props = {
   userId: number
+  date: string
   onDone: () => void
 }
 
 const bodyParts = ['胸', '背中', '脚', '肩', '腕', '腹']
 
-function Workout({ userId, onDone }: Props) {
+function Workout({ userId, date, onDone }: Props) {
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [bodyPart, setBodyPart] = useState('胸')
   const [exerciseId, setExerciseId] = useState<number | null>(null)
@@ -33,7 +34,7 @@ function Workout({ userId, onDone }: Props) {
     fetch(`/api/users/${userId}/workouts/preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ exerciseId, date: today(), sets }),
+      body: JSON.stringify({ exerciseId, date, sets}),
     })
       .then((res) => (res.ok ? res.json() : null))
       .catch(() => null)
@@ -43,7 +44,7 @@ function Workout({ userId, onDone }: Props) {
     return () => {
       latest = false
     }
-  }, [userId, exerciseId, sets])
+  }, [userId, date, exerciseId, sets])
 
   const changeSet = (index: number, change: Partial<WorkoutSet>) => {
     setSets(sets.map((set, i) => (i === index ? { ...set, ...change } : set)))
@@ -55,7 +56,7 @@ function Workout({ userId, onDone }: Props) {
     const res = await fetch(`/api/users/${userId}/workouts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ exerciseId, date: today(), sets }),
+      body: JSON.stringify({ exerciseId, date, sets }),
     }).catch(() => null)
     setSaving(false)
 
@@ -72,6 +73,7 @@ function Workout({ userId, onDone }: Props) {
         ← 戻る
       </button>
       <h1>筋トレを記録</h1>
+            <p className="note">{date}</p>
 
       <section className="card">
         <h2>1. 種目を選ぶ</h2>

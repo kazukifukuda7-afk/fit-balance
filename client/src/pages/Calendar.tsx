@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useState } from 'react'
+import WorkoutList, { type WorkoutRecord } from '../components/WorkoutList.tsx'
+import { today } from '../today.ts'
+
+type Props = {
+  userId: number
+  date: string
+  onSelect: (date: string) => void
+  onAddWorkout: () => void
+}
+
+const weekdays = ['日', '月', '火', '水', '木', '金', '土']
+const pad = (value: number) => String(value).padStart(2, '0')
+
+function Calendar({ userId, date, onSelect, onAddWorkout }: Props) {
+  const [month, setMonth] = useState(date.slice(0, 7))
+  const [markedDates, setMarkedDates] = useState<string[]>([])
+  const [workouts, setWorkouts] = useState<WorkoutRecord[]>([])
+
+  const [year, monthNumber] = month.split('-').map(Number)
+  const firstWeekday = new Date(year, monthNumber - 1, 1).getDay()
+  const lastDay = new Date(year, monthNumber, 0).getDate()
+  const days = Array.from({ length: lastDay }, (_, i) => `${month}-${pad(i + 1)}`)
+
+  const moveMonth = (amount: number) => {
+    const next = new Date(year, monthNumber - 1 + amount, 1)
+    setMonth(`${next.getFullYear()}-${pad(next.getMonth() + 1)}`)
+  }
+
+  const load = useCallback(() => {
+    fetch(`/api/users/${userId}/calendar?month=${month}`)
+      .then((res) => res.json())
+      .then((data) => setMarkedDates(data))
+    fetch(`/api/users/${userId}/days/${date}`)
+      .then((res) => res.json())
+      .then((data) => setWorkouts(data.workouts))
+  }, [userId, month, date])
+
+  useEffect(load, [load])
+
+  return (
+    <main className="page">
+      <h1>カレンダー</h1>
+
+      <section className="card">
+        <div className="month">
+          <button className="chip" aria-label="前の月" onClick={() => moveMonth(-1)}>
+            ←
+          </button>
+          <h2>
+            {year}年{monthNumber}月
+          </h2>
+          <button className="chip" aria-label="次の月" onClick={() => moveMonth(1)}>
+            →
+          </button>
+        </div>
+
+        <div className="calendar">
+          {weekdays.map((weekday) => (
+            <span key={weekday} className="note">
+              {weekday}
+            </span>
+          ))}
+          {days.map((day, i) => (
+            <button
+              key={day}
+              className={day === date ? 'day on' : 'day'}
+              style={i === 0 ? { gridColumnStart: firstWeekday + 1 } : undefined}
+              disabled={day > today()}
+              onClick={() => onSelect(day)}
+            >
+              {i + 1}
+              <span className="mark">{markedDates.includes(day) ? '●' : ''}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>{date} の筋トレ</h2>
+        <WorkoutList userId={userId} workouts={workouts} onChange={load} />
+        <button className="primary" onClick={onAddWorkout}>
+          ＋ この日の筋トレを記録
+        </button>
+      </section>
+    </main>
+  )
+}
+
+export default Calendar

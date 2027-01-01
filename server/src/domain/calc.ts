@@ -59,3 +59,17 @@ export function targets(burnKcal: number, weightKg: number, goal: Goal) {
   const carbs = Math.max(0, (kcal - protein * 4 - fat * 9) / 4)
   return { kcal, protein, fat, carbs }
 }
+
+// 続けて同じ重量と回数のセットを「60kg 10回×3セット」の形にまとめる
+export function groupSets(sets: { weightKg: number; reps: number }[]): string[] {
+  const groups: { weightKg: number; reps: number; count: number }[] = []
+  for (const set of sets) {
+    const last = groups[groups.length - 1]
+    if (last && last.weightKg === set.weightKg && last.reps === set.reps) {
+      last.count += 1
+    } else {
+      groups.push({ ...set, count: 1 })
+    }
+  }
+  return groups.map((g) => `${g.weightKg}kg ${g.reps}回×${g.count}セット`)
+}

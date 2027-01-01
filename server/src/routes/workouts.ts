@@ -2,7 +2,12 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { db } from '../db.ts'
 import { exerciseKcal, workoutHours } from '../domain/calc.ts'
-import { addWorkout, deleteWorkout, listExercises } from '../repositories/workouts.ts'
+import {
+  addWorkout,
+  deleteWorkout,
+  listExercises,
+  listWorkoutDates,
+} from '../repositories/workouts.ts'
 
 const REST_SECONDS = 120
 
@@ -24,6 +29,15 @@ export const workoutRoutes = Router()
 
 workoutRoutes.get('/exercises', (req, res) => {
   res.json(listExercises())
+})
+
+workoutRoutes.get('/users/:userId/calendar', (req, res) => {
+  const month = z.string().regex(/^\d{4}-\d{2}$/).safeParse(req.query.month)
+  if (!month.success) {
+    res.status(400).json({ message: '月の形が正しくありません' })
+    return
+  }
+  res.json(listWorkoutDates(Number(req.params.userId), month.data))
 })
 
 workoutRoutes.post('/users/:userId/workouts', (req, res) => {
