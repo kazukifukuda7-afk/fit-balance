@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { api } from '../api.ts'
 import type { MealRecord } from '../components/MealList.tsx'
 
 type Props = {
@@ -31,7 +32,7 @@ function Meal({ userId, date, onDone, record }: Props) {
     setSaving(true)
     setError('')
     const url = `/api/users/${userId}/meals`
-    const res = await fetch(record ? `${url}/${record.id}` : url, {
+    const res = await api(record ? `${url}/${record.id}` : url, {
       method: record ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

@@ -4,18 +4,8 @@ import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 import { db } from './db.ts'
 import './exercises.ts'
-import {
-  ageOn,
-  balance,
-  bmr,
-  dailyBurn,
-  exerciseKcal,
-  groupSets,
-  targets,
-  weightOn,
-  workoutHours,
-  type Sex,
-} from './domain/calc.ts'
+import type { Sex } from './domain/calc.ts'
+import { summarizeDay } from './domain/day.ts'
 import { listActivities } from './repositories/activities.ts'
 import { listMeals } from './repositories/meals.ts'
 import { getSettings, listBodyLogs } from './repositories/profile.ts'
@@ -28,12 +18,11 @@ import { workoutRoutes } from './routes/workouts.ts'
 import { resetPerson } from './sample.ts'
 
 type UserRow = {
-  id: number
   name: string
   sex: Sex
-  birth_date: string
-  height_cm: number
-  weight_kg: number
+  birthDate: string
+  heightCm: number
+  weightKg: number
 }
 
 // 同じ接続元からの追加、変更、削除は、15分に200回まで
@@ -107,55 +96,24 @@ export function createApp() {
   })
 
   app.get('/api/users/:userId/days/:date', (req, res) => {
-    const { userId, date } = req.params
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as
-      | UserRow
-      | undefined
+    const userId = Number(req.params.userId)
+    const { date } = req.params
+    const user = db
+      .prepare(
+        `SELECT name, sex, birth_date AS birthDate,
+                height_cm AS heightCm, weight_kg AS weightKg
+         FROM users WHERE id = ?`,
+      )
+      .get(userId) as UserRow
 
-    if (!user) {
-      res.status(404).json({ message: '人物が見つかりません' })
-      return
-    }
-
-    const age = ageOn(user.birth_date, date)
-    const weightKg = weightOn(listBodyLogs(user.id), user.weight_kg, date)
-    const bmrKcal = bmr(user.sex, weightKg, user.height_cm, age)
-    const workouts = listWorkouts(user.id, date).map((workout) => {
-      const hours = workoutHours(workout.sets.map((set) => set.reps), workout.restSeconds)
-      return {
-        ...workout,
-        kcal: exerciseKcal(workout.mets, weightKg, hours),
-        summary: groupSets(workout.sets),
-      }
-    })
-    const activities = listActivities(user.id, date).map((activity) => ({
-      ...activity,
-      kcal: exerciseKcal(activity.mets, weightKg, activity.minutes / 60),
-    }))
-    const exerciseTotal = [...workouts, ...activities].reduce(
-      (sum, record) => sum + record.kcal,
-      0,
+    res.json(
+      summarizeDay(date, user, getSettings(userId), {
+        bodyLogs: listBodyLogs(userId),
+        workouts: listWorkouts(userId, date),
+        activities: listActivities(userId, date),
+        meals: listMeals(userId, date),
+      }),
     )
-    const burnKcal = dailyBurn(bmrKcal, exerciseTotal)
-    const meals = listMeals(user.id, date)
-    const mealKcals = meals.map((meal) => meal.kcal)
-    const goal = getSettings(user.id)
-
-    res.json({
-      name: user.name,
-      age,
-      heightCm: user.height_cm,
-      weightKg,
-      bmrKcal,
-      burnKcal,
-      exerciseTotal,
-      workouts,
-      activities,
-      meals,
-      intakeKcal: mealKcals.reduce((sum, kcal) => sum + kcal, 0),
-      balanceKcal: balance(mealKcals, burnKcal),
-      target: targets(burnKcal, weightKg, goal),
-    })
   })
 
   app.use('/api', (req, res) => {

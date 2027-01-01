@@ -1,26 +1,11 @@
 import { Router } from 'express'
-import { z } from 'zod'
 import { db } from '../db.ts'
+import { exerciseChange, newExercise } from '../inputs.ts'
 import {
   addExercise,
   listExercises,
   updateExercise,
 } from '../repositories/exercises.ts'
-
-const name = z.string().trim().min(1).max(50)
-const mets = z.number().min(1).max(20)
-
-const newExercise = z.object({
-  name,
-  bodyPart: z.enum(['胸', '背中', '脚', '肩', '腕', '腹']),
-  mets,
-})
-
-const exerciseChange = z.object({
-  name: name.optional(),
-  mets: mets.optional(),
-  archived: z.boolean().optional(),
-})
 
 export const exerciseRoutes = Router()
 

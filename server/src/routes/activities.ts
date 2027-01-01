@@ -1,19 +1,12 @@
 import { Router } from 'express'
-import { z } from 'zod'
 import { activityKinds } from '../activityKinds.ts'
 import { db } from '../db.ts'
+import { activityInput } from '../inputs.ts'
 import {
   addActivity,
   deleteActivity,
   updateActivity,
 } from '../repositories/activities.ts'
-import { recordDate } from '../today.ts'
-
-const activityInput = z.object({
-  date: recordDate,
-  kind: z.string(),
-  minutes: z.number().int().min(1).max(1440),
-})
 
 export const activityRoutes = Router()
 

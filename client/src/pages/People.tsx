@@ -1,3 +1,5 @@
+import { inBrowser } from '../api.ts'
+
 export type User = {
   id: number
   name: string
@@ -17,7 +19,10 @@ function People({ users, onSelect }: Props) {
       <p className="note">筋トレと食事を記録して、カロリーの収支を見るアプリです。</p>
 
       <h2 className="choose">人を選んでログイン</h2>
-      <p className="note">押すだけで入れます。全員、架空の人物です。</p>
+      <p className="note">
+        押すだけで入れます。全員、架空の人物です。
+        {inBrowser && '加えた記録は、このブラウザの中だけに保存されます。'}
+      </p>
       <div className="card menu">
         {users.map((user) => (
           <button

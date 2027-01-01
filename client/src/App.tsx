@@ -69,7 +69,7 @@ function App() {
     return (
       <main className="page">
         <h1>fit-balance</h1>
-        <p role="alert">サーバーにつながりません。</p>
+        <p role="alert">読み込めませんでした。</p>
         <button className="primary" onClick={loadUsers}>
           もう一度試す
         </button>

@@ -1,6 +1,5 @@
 import { Router } from 'express'
-import { z } from 'zod'
-import { ageOn } from '../domain/calc.ts'
+import { bodyInput, bodyLogInput, settingsInput } from '../inputs.ts'
 import {
   deleteBodyLog,
   getBody,
@@ -10,28 +9,6 @@ import {
   saveBodyLog,
   saveSettings,
 } from '../repositories/profile.ts'
-import { recordDate, today } from '../today.ts'
-
-const settingsInput = z.object({
-  restSeconds: z.number().int().min(0).max(900),
-  kcalAdjust: z.number().int().min(-1000).max(1000),
-  proteinPerKg: z.number().min(0).max(5),
-  fatRatio: z.number().min(0).max(1),
-})
-
-// 計算式が大人向けなので、18歳以上だけにする
-const bodyInput = z.object({
-  sex: z.enum(['male', 'female']),
-  birthDate: z.iso
-    .date()
-    .refine((date) => date >= '1900-01-01' && ageOn(date, today()) >= 18),
-  heightCm: z.number().min(100).max(250),
-})
-
-const bodyLogInput = z.object({
-  date: recordDate,
-  weightKg: z.number().min(20).max(300),
-})
 
 export const profileRoutes = Router()
 
