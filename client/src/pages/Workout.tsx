@@ -180,6 +180,7 @@ function Workout({ userId, date, onDone, record }: Props) {
             onChange={(e) => setMemo(e.target.value)}
           />
         </label>
+        <p className="note">個人情報は入力しないでください。</p>
       </section>
 
       {error && <p role="alert">{error}</p>}
