@@ -6,9 +6,11 @@ import {
   SESSION_DAYS,
   addAccount,
   addSession,
+  deleteAccount,
   deleteSession,
   findAccount,
   findSessionUser,
+  getLoginId,
 } from '../repositories/accounts.ts'
 import { SAMPLE_PASSWORD, people } from '../sampleData.ts'
 import { bodyInput } from './profile.ts'
@@ -152,6 +154,40 @@ authRoutes.post('/logout', (req, res) => {
   if (token) deleteSession(token)
   res.clearCookie(COOKIE, cookieOptions)
   res.json({ message: 'ログアウトしました' })
+})
+
+// 本人がパスワードを入れたときだけ、アカウントとすべての記録を消す
+authRoutes.delete('/users/:userId', requireOwner, async (req, res) => {
+  const ip = req.ip ?? ''
+  if (loginFailures.isBlocked(ip)) {
+    res.status(429).json({ message: '15分ほど待ってから、もう一度試してください' })
+    return
+  }
+
+  const loginId = getLoginId(Number(req.params.userId)) ?? ''
+  if (people.some((p) => p.loginId === loginId)) {
+    res.status(403).json({ message: 'お試し用のアカウントは削除できません' })
+    return
+  }
+
+  const input = loginInput.pick({ password: true }).safeParse(req.body)
+  if (!input.success) {
+    res.status(400).json({ message: 'パスワードを入力してください' })
+    return
+  }
+
+  loginFailures.add(ip)
+  const account = findAccount(loginId)
+  if (!account || !(await verifyPassword(input.data.password, account.passwordHash))) {
+    // 401にすると、画面がログインの期限切れと区別できない
+    res.status(403).json({ message: 'パスワードが違います' })
+    return
+  }
+
+  loginFailures.clear(ip)
+  deleteAccount(account.userId)
+  res.clearCookie(COOKIE, cookieOptions)
+  res.json({ message: 'アカウントを削除しました' })
 })
 
 // 今ログインしている人。していなければnull

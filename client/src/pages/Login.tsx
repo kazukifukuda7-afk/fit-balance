@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import About from './About.tsx'
 import Signup from './Signup.tsx'
 
 type Samples = {
@@ -17,6 +18,7 @@ function Login({ onLogin }: Props) {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [about, setAbout] = useState(false)
 
   useEffect(() => {
     fetch('/api/samples')
@@ -43,6 +45,8 @@ function Login({ onLogin }: Props) {
       setError(data?.message ?? 'サーバーにつながりません。もう一度試してください。')
     }
   }
+
+  if (about) return <About onBack={() => setAbout(false)} />
 
   if (creating) {
     return <Signup onLogin={onLogin} onBack={() => setCreating(false)} />
@@ -115,6 +119,16 @@ function Login({ onLogin }: Props) {
           </div>
         </section>
       )}
+
+      <button
+        className="secondary"
+        onClick={() => {
+          setAbout(true)
+          window.scrollTo(0, 0)
+        }}
+      >
+        情報の使い道と計算の出典
+      </button>
     </main>
   )
 }

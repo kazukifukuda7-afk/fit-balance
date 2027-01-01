@@ -47,6 +47,7 @@ function Activity({ userId, date, onDone, record }: Props) {
       </button>
       <h1>運動を{record ? '修正' : '記録'}</h1>
       <p className="note">{date}</p>
+      <p className="note">運動の強さの出典：2024 Adult Compendium of Physical Activities</p>
 
       <section className="card">
         <h2>1. 運動を選ぶ</h2>

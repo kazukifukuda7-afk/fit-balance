@@ -474,3 +474,35 @@ h3 {
   color: #fff;
   background: var(--accent);
 }
+
+.danger {
+  background: var(--danger);
+}
+
+.card ul {
+  padding-left: 20px;
+}
+
+.card .legend {
+  padding-left: 0;
+}
+
+.card a {
+  color: var(--accent);
+}
+
+.about .card p,
+.about .card ul,
+.about .card dl {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.about dt {
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.about dd {
+  margin: 0;
+}

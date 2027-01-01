@@ -4,6 +4,8 @@ import { DatabaseSync } from 'node:sqlite'
 const file = path.join(import.meta.dirname, '../fit-balance.db')
 // ほかの処理が使っている間は、5秒まで待つ
 export const db = new DatabaseSync(file, { timeout: 5000 })
+// 消した記録がファイルの中に残らないようにする
+db.exec('PRAGMA secure_delete = ON')
 
 // user_idがNULLの種目は最初からあるもの、番号があればその人が追加したもの
 const exerciseColumns = `

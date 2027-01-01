@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import BirthDateInput from '../components/BirthDateInput.tsx'
+import About from './About.tsx'
 
 type Props = {
   onLogin: (userId: number) => void
@@ -22,6 +23,7 @@ function Signup({ onLogin, onBack }: Props) {
   const [weight, setWeight] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const [about, setAbout] = useState(false)
 
   const filled = [loginId, password, confirm, name, sex, birthDate, height, weight]
     .every((text) => text.trim() !== '')
@@ -57,6 +59,9 @@ function Signup({ onLogin, onBack }: Props) {
     }
   }
 
+  // 入力した内容は残したまま、説明を開く
+  if (about) return <About onBack={() => setAbout(false)} />
+
   return (
     <main className="page">
       <button className="back" onClick={onBack}>
@@ -66,6 +71,26 @@ function Signup({ onLogin, onBack }: Props) {
       <p className="note">
         お試し版のため、登録した内容は消えることがあります。本名や、ほかのサービスで使っているパスワードは入れないでください。
       </p>
+
+      <section className="card">
+        <h2>入力した情報の使い道</h2>
+        <ul>
+          <li>ログインIDとパスワード：本人かどうかの確認</li>
+          <li>ニックネーム：画面への表示</li>
+          <li>体の情報と記録：消費カロリーや目標の計算と、記録の表示</li>
+        </ul>
+        <p>ほかの人や会社には渡しません。アカウントは「設定」でいつでも削除できます。</p>
+        <button
+          type="button"
+          className="back"
+          onClick={() => {
+            setAbout(true)
+            window.scrollTo(0, 0)
+          }}
+        >
+          くわしく見る
+        </button>
+      </section>
 
       <form onSubmit={signup}>
         <section className="card">
@@ -154,6 +179,7 @@ function Signup({ onLogin, onBack }: Props) {
           </label>
         </section>
 
+        <p className="note">登録すると、上の「入力した情報の使い道」に同意したことになります。</p>
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={!filled || sending}>
           {sending ? '登録中…' : '登録して始める'}

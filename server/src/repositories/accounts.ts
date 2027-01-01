@@ -41,6 +41,11 @@ export function addAccount(input: NewAccount): number | null {
   return userId
 }
 
+// 人物を消すと、アカウント、ログイン、すべての記録も一緒に消える
+export function deleteAccount(userId: number) {
+  db.prepare('DELETE FROM users WHERE id = ?').run(userId)
+}
+
 export function getLoginId(userId: number): string | undefined {
   const row = db
     .prepare('SELECT login_id AS loginId FROM accounts WHERE user_id = ?')
