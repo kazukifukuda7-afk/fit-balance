@@ -107,3 +107,71 @@ h2 {
   font-size: 20px;
   font-weight: 700;
 }
+
+.primary {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.chip.on {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.set {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.set input {
+  width: 75%;
+  height: 44px;
+  margin-right: 4px;
+  padding: 0 10px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.record {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}

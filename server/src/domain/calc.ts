@@ -15,9 +15,11 @@ export function bmr(sex: Sex, weightKg: number, heightCm: number, age: number): 
   return sex === 'male' ? base + 5 : base - 161
 }
 
-// 筋トレの時間（C-4）。1セットの動作は40秒とする
-export function workoutHours(sets: number, restSeconds: number): number {
-  return (sets * (40 + restSeconds)) / 3600
+
+// 筋トレの時間（C-4）。1回の動作は4秒とする。repsListは各セットの回数
+export function workoutHours(repsList: number[], restSeconds: number): number {
+  const totalReps = repsList.reduce((sum, reps) => sum + reps, 0)
+  return (totalReps * 4 + repsList.length * restSeconds) / 3600
 }
 
 // 運動による追加消費（C-5）

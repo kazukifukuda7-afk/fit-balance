@@ -1,7 +1,18 @@
 import path from 'node:path'
 import express from 'express'
 import { db } from './db.ts'
-import { ageOn, bmr, dailyBurn, targets, type Sex } from './domain/calc.ts'
+import './exercises.ts'
+import {
+  ageOn,
+  bmr,
+  dailyBurn,
+  exerciseKcal,
+  targets,
+  workoutHours,
+  type Sex,
+} from './domain/calc.ts'
+import { listWorkouts } from './repositories/workouts.ts'
+import { workoutRoutes } from './routes/workouts.ts'
 
 type UserRow = {
   id: number
@@ -14,6 +25,8 @@ type UserRow = {
 
 const app = express()
 const port = Number(process.env.PORT) || 3000
+app.use(express.json())
+app.use('/api', workoutRoutes)
 
 app.get('/api/health', (req, res) => {
   res.json({ message: 'サーバーとつながりました' })
@@ -37,7 +50,12 @@ app.get('/api/users/:userId/days/:date', (req, res) => {
 
   const age = ageOn(user.birth_date, date)
   const bmrKcal = bmr(user.sex, user.weight_kg, user.height_cm, age)
-  const burnKcal = dailyBurn(bmrKcal, 0)
+    const workouts = listWorkouts(user.id, date).map((workout) => {
+    const hours = workoutHours(workout.sets.map((set) => set.reps), workout.restSeconds)
+    return { ...workout, kcal: exerciseKcal(workout.mets, user.weight_kg, hours) }
+  })
+  const exerciseTotal = workouts.reduce((sum, workout) => sum + workout.kcal, 0)
+  const burnKcal = dailyBurn(bmrKcal, exerciseTotal)
   const goal = { kcalAdjust: 300, proteinPerKg: 2, fatRatio: 0.25 }
 
   res.json({
@@ -47,6 +65,8 @@ app.get('/api/users/:userId/days/:date', (req, res) => {
     weightKg: user.weight_kg,
     bmrKcal,
     burnKcal,
+    exerciseTotal,
+    workouts,
     target: targets(burnKcal, user.weight_kg, goal),
   })
 })
