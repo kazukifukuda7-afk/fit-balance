@@ -1,7 +1,10 @@
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const file = path.join(import.meta.dirname, '../fit-balance.db')
+// 自動テストでは、本物の記録にさわらないよう、メモリの上に作る
+const file = process.env.VITEST
+  ? ':memory:'
+  : path.join(import.meta.dirname, '../fit-balance.db')
 // ほかの処理が使っている間は、5秒まで待つ
 export const db = new DatabaseSync(file, { timeout: 5000 })
 
